@@ -38,8 +38,8 @@ Başlangıçta yalnız **BK0001** ödünçtedir. Kitap ve kopya ID'leri aynıdı
 | Tarih biçimi | ISO 8601 UTC, ör. `2026-12-01T15:00:00Z` |
 | Test anahtarı | `.env.example` değeri `replace_with_local_key`; testler kendi geçici anahtarını kullanır |
 
-> Seed önerisi (PDF'te belirtilmemiş, onay bekliyor): BK0001'in başlangıç ödüncü **üye 1 (Test Öğrenci)** adına kayıtlıdır;
-> kitapların `isbn` değeri `null`'dır.
+> Seed kararı (PDF'te belirtilmemiş, 02.12.2026'da onaylandı): BK0001'in başlangıç ödüncü **üye 1 (Test Öğrenci)**
+> adına kayıtlıdır; kitapların `isbn` değeri `null`'dır.
 
 ## 2. Karar kuralları
 

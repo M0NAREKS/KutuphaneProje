@@ -331,9 +331,7 @@ PDF'te açık bırakılan noktalar için backend sahibinin kararları (02.12.202
 2. `GET /health` LAN'dan da açıktır; diğer tüm görevli uçları yalnız loopback'ten kabul edilir (aksi halde 403).
 3. `devices` tablosunda kayıtlı olmayan cihazın heartbeat isteği **401** döner.
 
-### Onay bekleyen öneriler
-
-Aşağıdakiler PDF'te belirtilmemiştir; bu belgede öneri olarak uygulanmıştır, ekip onayına kadar değişebilir:
+PDF'te belirtilmeyen ve backend sahibi tarafından onaylanan ek kararlar (02.12.2026):
 
 - Kayıtsız cihaz için 401 kuralı tutarlılık için `gate/verify` ve `gate/events` uçlarına da uygulanır
   (`gate_events.device_id` zaten `devices` tablosuna yabancı anahtardır).
