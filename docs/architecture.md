@@ -65,6 +65,10 @@ backend/
     config.py          .env yükleme (konumu açıkça belirlenmiş: backend/.env)
     database.py        Bağlantı ve transaction yönetimi
     security.py        Loopback kontrolü, cihaz anahtarı doğrulaması
+    dependencies.py    İstek başına veritabanı bağlantısı (FastAPI bağımlılığı)
+    errors.py          İş hataları (400/404/409) ve HTTP karşılıkları
+    epc.py             EPC normalleştirme (trim + büyük harf + hex kontrolü)
+    time_utils.py      UTC ISO 8601 zaman yardımcıları
     schemas/           books, members, loans, devices, gate
     routers/           books, members, loans, devices, gate
     services/          loan_service.py, gate_service.py

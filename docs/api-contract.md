@@ -28,7 +28,7 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 | Sınıf | Uçlar | Kimden kabul edilir |
 |---|---|---|
 | **Açık** | `GET /health` | Herkes (loopback ve LAN). Pi bağlantı kontrolü için kullanır. |
-| **Görevli (staff)** | Bölüm 4'teki tüm uçlar (`/health` hariç) | Yalnızca ana bilgisayarın loopback bağlantısı: istemci adresi `127.0.0.1` veya `::1`. Başka adresten gelen istek → **403**. |
+| **Görevli (staff)** | Bölüm 4'teki tüm uçlar (`/health` hariç) | Yalnızca ana bilgisayarın loopback bağlantısı: istemci adresi `127.0.0.1` veya `::1`. Başka adresten gelen istek → **403** (gövde doğrulamasından önce; geçersiz gövdede de 403). |
 | **Cihaz (device)** | `POST /gate/verify`, `POST /gate/events`, `POST /devices/heartbeat` | Her adresten (loopback veya LAN), ancak geçerli `X-Device-Key` başlığıyla. |
 
 ### Cihaz kimlik doğrulaması
@@ -98,9 +98,11 @@ Tümü `/api/v1` önekli ve yalnız loopback'ten kabul edilir (`/health` hariç)
 
 ### 4.1 Kitaplar
 
-- `title` ve `author` zorunlu, boş metin olamaz → aksi halde 422. `isbn` isteğe bağlı, `null` olabilir.
+- `title` ve `author` zorunlu, trim edilir; boş metin olamaz → aksi halde 422. `isbn` isteğe bağlı; boş veya yalnız
+  boşluktan oluşan ISBN `null` olarak saklanır.
 - ISBN bir yayın kimliğidir; benzersiz değildir (aynı kitabın birden fazla fiziksel kopyası olabilir).
-- `PATCH /books/{id}`: yalnız gönderilen alanlar değişir. Kitap yoksa 404.
+- `PATCH /books/{id}`: yalnız gönderilen alanlar değişir; boş gövde mevcut kaydı döndürür. `title`/`author` için `null`
+  → 422; `isbn: null` ISBN'i temizler. Kitap yoksa 404.
 
 ```json
 POST /api/v1/books
@@ -109,11 +111,13 @@ POST /api/v1/books
 
 ### 4.2 Fiziksel kopyalar
 
-- `POST /copies`: `book_id` yoksa 404; `barcode` zaten kullanılıyorsa 409. Yeni kopyanın `rfid_epc` değeri `null`.
-- `GET /copies/by-barcode/{barcode}`: bulunamazsa 404.
+- `POST /copies`: `barcode` trim edilir. `book_id` yoksa 404; `barcode` zaten kullanılıyorsa 409.
+  Yeni kopyanın `rfid_epc` değeri `null`.
+- `GET /copies/by-barcode/{barcode}`: `barcode` trim edilerek aranır; bulunamazsa 404.
 - `PATCH /copies/{id}/rfid`:
   - EPC [Bölüm 6.1](#61-epc-normalleştirme)'deki kurala göre normalize edilir; boş veya geçersiz hex → 422.
   - Kopya yoksa → 404.
+  - Kopyaya zaten bağlı olan EPC tekrar gönderilirse eşleme değişmez → 200 (kopya ödünçte olsa bile).
   - Kopya şu an ödünçteyse (aktif ödünç kaydı varsa) RFID eşlemesi değiştirilemez → 409.
   - EPC başka bir kopyaya bağlıysa → 409.
   - v0.1'de eşleme kaldırma (`null` gönderme) kapsamda yoktur; `rfid_epc` zorunludur.
@@ -128,8 +132,10 @@ PATCH /api/v1/copies/2/rfid
 ### 4.3 Üyeler
 
 - `card_uid` baştaki/sondaki boşluklardan arındırılır (trim) ve benzersiz olmalıdır → çakışmada 409. Trim sonrası boşsa 422.
-- `full_name` zorunlu, boş olamaz. `is_active` zorunlu boolean.
-- `PATCH /members/{id}`: yalnız gönderilen alanlar değişir; aktiflik durumu da buradan değişir. Üye yoksa 404.
+- `full_name` zorunlu, trim edilir, boş olamaz. `is_active` zorunlu ve gerçek JSON boolean olmalıdır
+  (`1`, `"true"` gibi değerler → 422).
+- `PATCH /members/{id}`: yalnız gönderilen alanlar değişir; aktiflik durumu da buradan değişir. Gönderilen alan `null`
+  olamaz (422). Kart kodu başka üyedeyse 409; üyenin kendi kodu tekrar gönderilebilir. Üye yoksa 404.
 - `GET /members/by-card/{uid}`: `uid` trim edilerek aranır; bulunamazsa 404.
 
 ### 4.4 Ödünç ve iade

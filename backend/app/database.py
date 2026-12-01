@@ -16,7 +16,9 @@ BUSY_TIMEOUT_MS = 5000
 def connect(database_path: Path) -> sqlite3.Connection:
     """Yeni bir bağlantı açar. Veritabanı klasörü yoksa oluşturur."""
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(database_path, autocommit=True)
+    # check_same_thread=False: FastAPI bir isteğin bağımlılığını ve uç fonksiyonunu farklı
+    # iş parçacıklarında çalıştırabilir. Bağlantı yine de tek bir isteğe aittir ve sırayla kullanılır.
+    conn = sqlite3.connect(database_path, autocommit=True, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
