@@ -19,6 +19,10 @@ DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "library.db"
 
 REQUIRED_KEYS = ("DEVICE_ID", "DEVICE_API_KEY")
 
+# İş kuralı sabitleri (docs/api-contract.md).
+LOAN_PERIOD_DAYS = 14
+DEVICE_ONLINE_TIMEOUT_SECONDS = 30
+
 
 class ConfigError(Exception):
     """Ayar dosyası eksik veya hatalı olduğunda fırlatılır."""

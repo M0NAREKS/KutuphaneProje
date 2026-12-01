@@ -3,7 +3,8 @@
 FastAPI + SQLite merkezi sunucu. API sözleşmesi: [`docs/api-contract.md`](../docs/api-contract.md),
 mimari: [`docs/architecture.md`](../docs/architecture.md), test senaryoları: [`docs/test-scenarios.md`](../docs/test-scenarios.md).
 
-> Durum: **Aşama 0** — uygulama iskeleti, ayar yükleme ve `GET /api/v1/health`. Diğer uçlar sonraki aşamalarda eklenecek.
+> Durum: **Aşama 1** — uygulama iskeleti, ayar yükleme, `GET /api/v1/health`, veritabanı şeması ve örnek veriler.
+> Diğer uçlar sonraki aşamalarda eklenecek.
 
 ## Gereksinimler
 
@@ -36,6 +37,25 @@ Copy-Item backend/.env.example backend/.env
 
 Uygulama `.env` dosyasını çalışma dizininden değil, her zaman `backend/.env` konumundan okur.
 
+Yerel bir anahtarı ekrana yazdırmadan üretmek için `.env` içindeki değeri şu komutun çıktısıyla değiştirebilirsiniz:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## Veritabanı
+
+```powershell
+python -m backend.scripts.init_db
+python -m backend.scripts.seed_db
+```
+
+- `init_db` tabloları ve index'leri oluşturur. Tekrar çalıştırmak güvenlidir; mevcut veri silinmez.
+- `seed_db` ortak örnek verileri (4 kitap/kopya, 3 üye, `GATE_01`, BK0001'in ödüncü) ekler. Tekrar çalıştırıldığında
+  mükerrer kayıt oluşturmaz, var olan kayıtları ve ödünç durumlarını değiştirmez. Şema yoksa önce oluşturur.
+- Veritabanı dosyası varsayılan olarak `backend/data/library.db` konumundadır ve Git'e eklenmez.
+- Sıfırdan başlamak için sunucuyu durdurup bu dosyayı silin ve iki komutu yeniden çalıştırın.
+
 ## Çalıştırma
 
 ```powershell
@@ -62,7 +82,9 @@ ayar dosyasını oluşturur.
 backend/
   app/
     main.py          Uygulama ve router kaydı
-    config.py        backend/.env yükleme
+    config.py        backend/.env yükleme ve iş kuralı sabitleri
+    database.py      SQLite bağlantısı ve transaction yönetimi
+    time_utils.py    UTC ISO 8601 zaman yardımcıları
     routers/         HTTP uçları
     schemas/         Pydantic şemaları
     services/        İş kuralları
