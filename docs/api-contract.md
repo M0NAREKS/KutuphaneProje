@@ -161,7 +161,11 @@ Eşzamanlı iki ödünç isteğinde veritabanındaki `one_active_loan` koşullu 
 **Aktif ödünç** = `returned_at` değeri `null` olan kayıt. Son iade tarihi geçmiş olsa bile iade edilmemiş kayıt aktiftir.
 Ödünç ve RFID eşlemesi değişiklikleri bir sonraki `verify` isteğine anında yansır.
 
-`GET /loans`: aktif ve geçmiş tüm kayıtlar, `borrowed_at` değerine göre en yeni önce.
+`GET /loans`: aktif ve geçmiş tüm kayıtlar, `borrowed_at` değerine göre en yeni önce (eşitlikte `id` azalan).
+
+Kontrol sırası birden fazla koşul aynı anda sağlanmadığında önemlidir: ör. pasif üye + olmayan kopya → 404;
+pasif üye + ödünçteki kopya → 400. Bir üye aynı anda birden fazla kopya ödünç alabilir (v0.1'de üst sınır yok).
+Tüm zamanlar sunucu saatiyle üretilir; istemci zaman göndermez.
 
 ### 4.5 Kapı olayları listesi
 

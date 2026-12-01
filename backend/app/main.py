@@ -7,7 +7,7 @@
 from fastapi import Depends, FastAPI
 
 from backend.app.errors import register_exception_handlers
-from backend.app.routers import books, health, members
+from backend.app.routers import books, health, loans, members
 from backend.app.security import require_loopback
 
 API_PREFIX = "/api/v1"
@@ -27,6 +27,7 @@ staff_only = [Depends(require_loopback)]
 app.include_router(books.books_router, prefix=API_PREFIX, dependencies=staff_only)
 app.include_router(books.copies_router, prefix=API_PREFIX, dependencies=staff_only)
 app.include_router(members.router, prefix=API_PREFIX, dependencies=staff_only)
+app.include_router(loans.router, prefix=API_PREFIX, dependencies=staff_only)
 
 # Frontend statik dosyaları ileride bu satırlardan SONRA bağlanacak,
 # böylece /api/v1 yollarıyla çakışmayacak.

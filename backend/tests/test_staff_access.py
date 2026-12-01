@@ -17,6 +17,9 @@ STAFF_REQUESTS = [
     ("POST", "/api/v1/members", {"full_name": "A", "card_uid": "MEM0100", "is_active": True}),
     ("PATCH", "/api/v1/members/1", {"is_active": False}),
     ("GET", "/api/v1/members/by-card/MEM0001", None),
+    ("GET", "/api/v1/loans", None),
+    ("POST", "/api/v1/loans/borrow", {"member_id": 1, "copy_id": 2}),
+    ("POST", "/api/v1/loans/return", {"copy_id": 1}),
 ]
 
 
@@ -53,8 +56,10 @@ def test_lan_request_is_rejected_before_body_validation(lan_client: TestClient) 
 
 def test_lan_write_attempt_does_not_change_data(lan_client: TestClient, client: TestClient) -> None:
     lan_client.patch("/api/v1/members/1", json={"is_active": False})
+    lan_client.post("/api/v1/loans/return", json={"copy_id": 1})
 
     assert client.get("/api/v1/members/by-card/MEM0001").json()["is_active"] is True
+    assert client.get("/api/v1/copies/by-barcode/BK0001").json()["is_borrowed"] is True
 
 
 def test_health_stays_open_to_lan(lan_client: TestClient) -> None:  # SEC-07

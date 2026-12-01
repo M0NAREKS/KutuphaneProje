@@ -69,6 +69,8 @@ API dokümanı: `http://127.0.0.1:8000/docs`. LAN testi: `--host 0.0.0.0 --no-pr
   ya da test başarısızsa bunu açıkça, çıktısıyla birlikte söyle.
 - Her aşamada önce testler yazılır, sonra kod.
 - Testler yalnızca örnek (seed) verilerle ve izole/temiz bir test veritabanıyla çalışır; geliştirme DB'sine dokunmaz.
+- Sunucu saati `backend.app.dependencies.get_now` bağımlılığından gelir; testler `clock` fixture'ı ile saati sabitler.
+- Canlı sunucu denemelerinde geliştirme DB'sini değiştiren istek atılmaz (yalnız GET ve reddedilmesi beklenen istekler).
 - Testlerin geçmesi için test ya da iş kuralı gevşetilmez; hata kodda düzeltilir.
 
 ## Git kuralları
@@ -114,9 +116,9 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | Hazırlık | Depo, CLAUDE.md, docs/ (sözleşme, mimari, test senaryoları) | Tamam — `b8a3d6e` |
 | 0 | İskelet, `.env` yükleme, `GET /health`, pytest altyapısı | Tamam — 21 test geçti, `2ab345c` |
 | 1 | `database.py`, `init_db`, `seed_db`, UTC zaman yardımcıları | Tamam — 71 test geçti, `281ba03` |
-| 2 | Kitap/kopya/üye API'si, RFID bağlama, görevli uçlarında loopback kontrolü | Tamam — 171 test geçti, "Stage 2" commit'i (`git log`) |
-| 3 | Ödünç/iade (`loan_service`), `GET /loans` | **Sıradaki** |
-| 4 | Gate verify/events, heartbeat, cihazlar, dashboard | Bekliyor |
+| 2 | Kitap/kopya/üye API'si, RFID bağlama, görevli uçlarında loopback kontrolü | Tamam — 171 test geçti, `282eea5` |
+| 3 | Ödünç/iade (`loan_service`), `GET /loans`, test saati (`get_now`) | Tamam — 206 test geçti, "Stage 3" commit'i (`git log`) |
+| 4 | Gate verify/events, heartbeat, cihazlar, dashboard | **Sıradaki** |
 | 5 | Cihaz anahtarı, hata davranışı, frontend statik servis, kalıcılık | Bekliyor |
 | 6 | Teslim: README, kontrol listesi, ortak test, `develop` PR | Bekliyor |
 

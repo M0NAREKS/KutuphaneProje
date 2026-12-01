@@ -3,9 +3,9 @@
 FastAPI + SQLite merkezi sunucu. API sözleşmesi: [`docs/api-contract.md`](../docs/api-contract.md),
 mimari: [`docs/architecture.md`](../docs/architecture.md), test senaryoları: [`docs/test-scenarios.md`](../docs/test-scenarios.md).
 
-> Durum: **Aşama 2** — iskelet, `GET /api/v1/health`, veritabanı şeması ve örnek veriler, kitap/kopya/üye uçları ve
-> RFID bağlama. Görevli uçları yalnız bu bilgisayardan (127.0.0.1 / ::1) erişilebilir. Ödünç ve kapı uçları sonraki
-> aşamalarda eklenecek.
+> Durum: **Aşama 3** — iskelet, `GET /api/v1/health`, veritabanı şeması ve örnek veriler, kitap/kopya/üye uçları,
+> RFID bağlama, ödünç alma/iade ve ödünç listesi. Görevli uçları yalnız bu bilgisayardan (127.0.0.1 / ::1)
+> erişilebilir. Kapı (gate), cihaz ve dashboard uçları sonraki aşamalarda eklenecek.
 
 ## Gereksinimler
 

@@ -3,20 +3,23 @@
 Testler gerçek backend/.env dosyasına ve geliştirme veritabanına dokunmaz:
 her test geçici bir klasörde kendi .env dosyasını ve veritabanı yolunu kullanır.
 API istemcileri, ortak örnek verilerle (seed) yeni kurulmuş bir veritabanıyla başlar.
+Sunucu saati `clock` fixture'ı ile sabitlenir; testler zamanı elle ilerletebilir.
 """
 
-from collections.abc import Iterator
-from datetime import UTC, datetime
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.config import Settings, get_settings, load_settings
+from backend.app.dependencies import get_now
 from backend.app.main import app
 from backend.scripts.seed_db import seed_db
 
 SEED_TIME = datetime(2026, 12, 1, 15, 0, 0, tzinfo=UTC)
+TEST_START_TIME = datetime(2026, 12, 2, 10, 0, 0, tzinfo=UTC)
 
 TEST_DEVICE_ID = "GATE_01"
 TEST_DEVICE_API_KEY = "test-device-key-not-secret"
@@ -24,6 +27,17 @@ TEST_DEVICE_API_KEY = "test-device-key-not-secret"
 # Görevli istekleri loopback'ten, Pi istekleri yerel ağdan gelir.
 LOOPBACK_CLIENT = ("127.0.0.1", 50000)
 LAN_CLIENT = ("192.168.1.50", 50000)
+
+
+class FakeClock:
+    """Testlerde sunucunun 'şimdi' değerini belirleyen sahte saat."""
+
+    def __init__(self, start: datetime) -> None:
+        self.now = start
+
+    def advance(self, **delta: float) -> datetime:
+        self.now += timedelta(**delta)
+        return self.now
 
 
 @pytest.fixture
@@ -53,34 +67,39 @@ def seeded_settings(test_settings: Settings) -> Settings:
     return test_settings
 
 
-def _make_client(settings: Settings, client_address: tuple[str, int]) -> Iterator[TestClient]:
-    app.dependency_overrides[get_settings] = lambda: settings
-    try:
-        with TestClient(app, client=client_address) as client:
-            yield client
-    finally:
-        app.dependency_overrides.clear()
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock(TEST_START_TIME)
 
 
 @pytest.fixture
-def client(seeded_settings: Settings) -> Iterator[TestClient]:
+def _overrides(seeded_settings: Settings, clock: FakeClock) -> Iterator[None]:
+    app.dependency_overrides[get_settings] = lambda: seeded_settings
+    app.dependency_overrides[get_now] = lambda: clock.now
+    yield
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(_overrides: None) -> Iterator[TestClient]:
     """Ana bilgisayarın kendisinden (loopback) gelen istekleri taklit eden istemci."""
-    yield from _make_client(seeded_settings, LOOPBACK_CLIENT)
+    with TestClient(app, client=LOOPBACK_CLIENT) as test_client:
+        yield test_client
 
 
 @pytest.fixture
-def lan_client(seeded_settings: Settings) -> Iterator[TestClient]:
+def lan_client(_overrides: None) -> Iterator[TestClient]:
     """Yerel ağdaki başka bir makineden (ör. Raspberry Pi) gelen istekleri taklit eden istemci."""
-    yield from _make_client(seeded_settings, LAN_CLIENT)
+    with TestClient(app, client=LAN_CLIENT) as test_client:
+        yield test_client
 
 
 @pytest.fixture
-def make_client(seeded_settings: Settings) -> Iterator:
+def make_client(_overrides: None) -> Iterator[Callable[[str], TestClient]]:
     """Belirli bir istemci adresiyle (ör. ::1) istemci oluşturur."""
     clients: list[TestClient] = []
 
     def factory(host: str) -> TestClient:
-        app.dependency_overrides[get_settings] = lambda: seeded_settings
         test_client = TestClient(app, client=(host, 50000))
         clients.append(test_client)
         return test_client
@@ -88,4 +107,3 @@ def make_client(seeded_settings: Settings) -> Iterator:
     yield factory
     for test_client in clients:
         test_client.close()
-    app.dependency_overrides.clear()
