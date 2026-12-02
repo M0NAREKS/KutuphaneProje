@@ -16,6 +16,8 @@ from dotenv import dotenv_values
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_ENV_FILE = BACKEND_DIR / ".env"
 DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "library.db"
+# Frontend (3. kişinin alanı) depo kökündeki frontend/ klasöründedir; backend yalnız okur ve sunar.
+DEFAULT_FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 
 REQUIRED_KEYS = ("DEVICE_ID", "DEVICE_API_KEY")
 

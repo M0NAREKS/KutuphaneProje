@@ -125,6 +125,26 @@ def test_load_settings_does_not_modify_process_environment(tmp_path: Path) -> No
     assert dict(os.environ) == before
 
 
+def test_env_file_with_utf8_bom_is_read(tmp_path: Path) -> None:
+    # Windows PowerShell 5.1 "Set-Content -Encoding utf8" dosyanın başına BOM ekler.
+    env_file = tmp_path / ".env"
+    env_file.write_bytes(
+        "﻿# yorum satırı\nDEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\n".encode("utf-8")
+    )
+
+    settings = load_settings(env_file)
+
+    assert settings.device_id == "GATE_01"
+    assert settings.device_api_key == "abc123"
+
+
+def test_env_file_with_bom_on_first_key_is_read(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_bytes("﻿DEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\n".encode("utf-8"))
+
+    assert load_settings(env_file).device_id == "GATE_01"
+
+
 def test_env_example_has_required_contract_values() -> None:
     env_example = REPO_ROOT / "backend" / ".env.example"
 

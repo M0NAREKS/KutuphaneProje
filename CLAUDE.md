@@ -18,6 +18,9 @@ verir, Pi uygular; ödünç durumu etikete yazılmaz. v0.1 donanımsız çalış
   Bu iki klasörün dışında bir değişiklik gerekiyorsa önce kullanıcıya sor.
   (İstisna: depo kökündeki `CLAUDE.md`, `.gitignore` ve kök `README.md` depo kurulumunun parçasıdır.)
 - `docs/api-contract.md` iki ekip için bağlayıcıdır. Sözleşmeyi değiştiren her şey kullanıcıya açıkça bildirilmelidir.
+- **Depo sahibi Oğuzhan'dır (GitHub: M0NAREKS); depoya davetleri o yapar.** PDF'teki "depo sahibi 1. kişidir,
+  diğer kişileri davet et" maddesi bu ekipte 1. kişinin görevi değildir; açık madde olarak raporlanmaz.
+- `frontend/` klasörü 3. kişinin alanıdır; oraya dosya yazılmaz. Backend yalnız onu (varsa) statik olarak sunar.
 
 ## Klasör yapısı
 
@@ -118,9 +121,12 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 1 | `database.py`, `init_db`, `seed_db`, UTC zaman yardımcıları | Tamam — 71 test geçti, `281ba03` |
 | 2 | Kitap/kopya/üye API'si, RFID bağlama, görevli uçlarında loopback kontrolü | Tamam — 171 test geçti, `282eea5` |
 | 3 | Ödünç/iade (`loan_service`), `GET /loans`, test saati (`get_now`) | Tamam — 206 test geçti, `fac8eb9` |
-| 4 | Gate verify/events, heartbeat, cihazlar, dashboard, cihaz anahtarı (`X-Device-Key`) | Tamam — 326 test geçti, "Stage 4" commit'i (`git log`) |
-| 5 | Hata davranışı (500), frontend statik servis, yeniden başlatmada kalıcılık, gerçek LAN testi | **Sıradaki** |
-| 6 | Teslim: README, kontrol listesi, ortak test, `develop` PR | Bekliyor |
+| 4 | Gate verify/events, heartbeat, cihazlar, dashboard, cihaz anahtarı (`X-Device-Key`) | Tamam — 326 test geçti, `1aabc7d` |
+| 5 | 500 davranışı, frontend statik servis, yeniden başlatmada kalıcılık, LAN test adımları (README), temiz klonla README denemesi | Tamam — 344 test geçti, "Stage 5" commit'i (`git log`) |
+| 6 | Frontend ve Pi ile ortak test (gerçek LAN testi dahil), `develop` PR | **Sıradaki** |
+
+Gerçek LAN testi (`--host 0.0.0.0`) yalnız Pi ile ortak testte, kullanıcıyla birlikte yapılır; sunucu kendiliğinden
+0.0.0.0'da açılmaz ve güvenlik duvarı ayarlarına dokunulmaz. Adımlar: `backend/README.md` → "Ortak LAN testi".
 
 Bir commit kendi kodunu içeremediği için son aşamanın commit kodu bir sonraki aşamanın güncellemesinde yazılır.
 

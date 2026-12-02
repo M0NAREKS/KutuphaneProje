@@ -73,6 +73,7 @@ Hata gövdesi FastAPI biçimindedir ve her zaman `detail` alanını içerir:
 ```
 
 Frontend `detail` içeriğini **güvenli metin** olarak gösterir (HTML olarak yorumlamaz).
+Beklenmeyen sunucu hatalarında gövde her zaman `{"detail": "Internal server error"}`'dır; iç ayrıntı istemciye verilmez.
 Pi; HTTP 500'ü ve zaman aşımını bağlantı/servis hatası olarak değerlendirir.
 
 ## 4. Görevli uçları

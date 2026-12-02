@@ -191,8 +191,10 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 python -m pytest backend/tests
 ```
 
-API dokümanı: `http://127.0.0.1:8000/docs`. Frontend dizini API yollarından **sonra** kök adrese bağlanır;
-`/api/v1` yollarıyla çakışmaz.
+API dokümanı: `http://127.0.0.1:8000/docs`. Frontend dizini (depo kökünde `frontend/`, 3. kişinin alanı) API
+yollarından **sonra** kök adrese bağlanır; `/api/v1` ve `/docs` yollarıyla çakışmaz. Klasör yoksa sunucu yalnız API
+olarak çalışır. Beklenmeyen hatalar istemciye ayrıntı vermeden `500 {"detail": "Internal server error"}` döner;
+ayrıntı sunucu loguna yazılır.
 
 ## 7. Kapsam dışı (v0.1)
 
