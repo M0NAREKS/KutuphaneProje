@@ -1,0 +1,371 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RFID Kontrol Geçmişi - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html" class="active"
+                   aria-current="page">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <h1>RFID Kontrol Geçmişi</h1>
+
+                <p>RFID kontrol olaylarını görüntüleyin ve inceleyin.</p>
+
+                <p id="page-status" role="status">
+                    Olaylar yükleniyor...
+                </p>
+
+            </header>
+
+            <!-- Olay istatistikleri -->
+
+            <section class="dashboard">
+
+                <div class="stat-card">
+                    <h3>Onaylanan</h3>
+                    <p id="allow-count"
+                       class="status-success">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Reddedilen</h3>
+                    <p id="deny-count"
+                       class="status-danger">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Manuel Kontrol</h3>
+                    <p id="review-count"
+                       class="status-warning">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Sistem Hatası</h3>
+                    <p id="error-count"
+                       class="status-neutral">—</p>
+                </div>
+
+            </section>
+
+            <p class="event-note">
+                İstatistikler listelenen olaylara aittir.
+            </p>
+
+            <!-- Olay filtreleri -->
+
+            <section class="content-card">
+
+                <h2>Olayları Filtrele</h2>
+
+                <form id="event-filter-form">
+
+                    <div class="filter-grid">
+
+                        <!-- Karar filtresi -->
+
+                        <div class="filter-field decision-field">
+
+                            <label for="decision-filter">
+                                Karar
+                            </label>
+
+                            <select id="decision-filter">
+                                <option value="">Tüm kararlar</option>
+                                <option value="ALLOW">Onaylanan</option>
+                                <option value="DENY">Reddedilen</option>
+                                <option value="REVIEW">Manuel kontrol</option>
+                                <option value="ERROR">Sistem hatası</option>
+                            </select>
+
+                        </div>
+
+                        <!-- Başlangıç tarihi ve saati -->
+
+                        <fieldset class="date-filter-card">
+
+                            <legend>Başlangıç Tarihi</legend>
+
+                            <div class="date-parts">
+
+                                <div class="filter-field">
+
+                                    <label for="from-day">
+                                        Gün
+                                    </label>
+
+                                    <select id="from-day"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="from-month">
+                                        Ay
+                                    </label>
+
+                                    <select id="from-month"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="from-year">
+                                        Yıl
+                                    </label>
+
+                                    <input type="number"
+                                           id="from-year"
+                                           min="2000"
+                                           max="2100"
+                                           placeholder="2026">
+
+                                </div>
+
+                            </div>
+
+                            <h3>Başlangıç Saati</h3>
+
+                            <div class="time-parts">
+
+                                <div class="filter-field">
+
+                                    <label for="from-hour">
+                                        Saat (24 saat)
+                                    </label>
+
+                                    <select id="from-hour"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="from-minute">
+                                        Dakika
+                                    </label>
+
+                                    <select id="from-minute"></select>
+
+                                </div>
+
+                            </div>
+
+                        </fieldset>
+
+                        <!-- Bitiş tarihi ve saati -->
+
+                        <fieldset class="date-filter-card">
+
+                            <legend>Bitiş Tarihi</legend>
+
+                            <div class="date-parts">
+
+                                <div class="filter-field">
+
+                                    <label for="to-day">
+                                        Gün
+                                    </label>
+
+                                    <select id="to-day"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="to-month">
+                                        Ay
+                                    </label>
+
+                                    <select id="to-month"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="to-year">
+                                        Yıl
+                                    </label>
+
+                                    <input type="number"
+                                           id="to-year"
+                                           min="2000"
+                                           max="2100"
+                                           placeholder="2026">
+
+                                </div>
+
+                            </div>
+
+                            <h3>Bitiş Saati</h3>
+
+                            <div class="time-parts">
+
+                                <div class="filter-field">
+
+                                    <label for="to-hour">
+                                        Saat (24 saat)
+                                    </label>
+
+                                    <select id="to-hour"></select>
+
+                                </div>
+
+                                <div class="filter-field">
+
+                                    <label for="to-minute">
+                                        Dakika
+                                    </label>
+
+                                    <select id="to-minute"></select>
+
+                                </div>
+
+                            </div>
+
+                        </fieldset>
+
+                    </div>
+
+                    <!-- Tarih filtresi açıklaması -->
+
+                    <p class="event-note">
+                        Saatler 24 saatlik biçimdedir.
+                        Saat seçilmezse günün tamamı dikkate alınır.
+                        Tarih filtresi isteğe bağlıdır.
+                    </p>
+
+                    <!-- Filtreleme butonları -->
+
+                    <div class="action-buttons">
+
+                        <button type="submit"
+                                id="filter-button"
+                                class="btn-primary">
+
+                            Filtrele
+
+                        </button>
+
+                        <button type="button"
+                                id="clear-filters"
+                                class="btn-secondary">
+
+                            Filtreleri Temizle
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p id="filter-message" role="status"></p>
+
+            </section>
+
+            <!-- RFID olayları -->
+
+            <section class="content-card">
+
+                <h2>RFID Olayları</h2>
+
+                <p id="event-update-time">
+                    Henüz veri alınmadı.
+                </p>
+
+                <p id="event-count" class="result-count"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Cihaz</th>
+                                <th>RFID EPC</th>
+                                <th>Kitap</th>
+                                <th>Karar</th>
+                                <th>Gerekçe</th>
+                                <th>Ayrıntı</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="event-list">
+                            <tr>
+                                <td colspan="7">
+                                    Olaylar yükleniyor...
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Bilgilendirme -->
+
+            <section class="content-card">
+
+                <h2>Bilgilendirme</h2>
+
+                <p>
+                    RFID kontrol olayları fiziksel geçişin
+                    veya geçiş yönünün kesin kanıtı değildir.
+                </p>
+
+                <p>
+                    Tanımsız etiketler manuel olarak
+                    kontrol edilmelidir.
+                </p>
+
+                <p>
+                    Olay listesi her 5 saniyede
+                    otomatik olarak güncellenir.
+                </p>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/events.js"></script>
+
+</body>
+</html>

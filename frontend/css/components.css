@@ -1,0 +1,669 @@
+
+/* İstatistik kartlarının yerleşimi */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* Ortak kart tasarımı */
+
+.stat-card,
+.content-card {
+    background-color: var(--card-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+/* İstatistik kartları */
+
+.stat-card h3 {
+    font-size: 14px;
+    color: var(--muted-color);
+    font-weight: 500;
+}
+
+.stat-card p {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--primary-color);
+    margin-top: 12px;
+}
+
+/* İçerik kartları */
+
+.content-card {
+    margin-bottom: 24px;
+}
+
+.content-card h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+}
+
+.content-card p {
+    color: var(--muted-color);
+    font-size: 14px;
+}
+
+#device-status {
+    margin-top: 16px;
+    padding: 14px;
+    background-color: var(--background-color);
+    border-radius: 8px;
+}
+
+/* Tablo tasarımı */
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th,
+td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+th {
+    background-color: var(--background-color);
+    color: var(--muted-color);
+    font-weight: 600;
+}
+
+tbody tr:hover {
+    background-color: #F8FAFC;
+}
+/* İşlem durumlarının renkleri */
+
+.status-success {
+    color: var(--success-color);
+    font-weight: 600;
+}
+
+.status-danger {
+    color: var(--danger-color);
+    font-weight: 600;
+}
+
+.status-warning {
+    color: var(--warning-color);
+    font-weight: 600;
+}
+
+/* Kitap arama alanı */
+
+.search-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.search-area label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Giriş alanları */
+
+input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text-color);
+}
+
+input:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+}
+
+.result-count {
+    margin-bottom: 16px;
+}
+
+/* Formların yerleşimi */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+/* Ortak form tasarımı */
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+form label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Açılır seçim kutusu */
+
+select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+/* Ortak buton tasarımı */
+
+button {
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Ana buton */
+
+.btn-primary {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #1D4ED8;
+}
+
+/* İkincil buton */
+
+.btn-secondary {
+    background-color: #EFF6FF;
+    color: var(--primary-color);
+    border: 1px solid #BFDBFE;
+}
+
+.btn-secondary:hover {
+    background-color: #DBEAFE;
+}
+
+/* Pasif buton */
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Klavye ile kullanım */
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* İşlem mesajları */
+
+#form-message:not(:empty) {
+    padding: 14px;
+    background-color: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+/* Uzun RFID kodlarının taşmasını önleme */
+
+#book-list td:nth-child(6) {
+    overflow-wrap: anywhere;
+    min-width: 135px;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+/* Aktif üye seçim kutusu */
+
+.checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+}
+
+.checkbox-field input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+}
+
+/* Tablo işlem butonları */
+
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.action-buttons button {
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+/* Üyenin ödünç kitapları */
+
+.loan-item {
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--primary-color);
+    padding: 16px;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+
+.loan-item strong {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.loan-item p {
+    margin-top: 4px;
+}
+
+/* Sorgulama sonuçları */
+
+.lookup-result {
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.lookup-result:empty {
+    display: none;
+}
+
+/* Ödünç işlemi özeti */
+
+.loan-summary {
+    background-color: var(--background-color);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.loan-summary p {
+    margin-bottom: 8px;
+}
+
+#borrow-button,
+#clear-button {
+    margin-top: 8px;
+    margin-right: 8px;
+}
+/* İade işlemi butonları */
+
+#return-button,
+#return-clear {
+    margin-top: 8px;
+    margin-right: 8px;
+}
+
+/* RFID bağlantı butonu */
+
+.btn-link {
+    display: inline-block;
+    text-decoration: none;
+    background-color: #EFF6FF;
+    color: var(--primary-color);
+    border: 1px solid #BFDBFE;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.btn-link:hover {
+    background-color: #DBEAFE;
+}
+
+.btn-link:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* RFID kodu giriş alanı */
+
+#rfid-epc {
+    font-family: monospace;
+}
+
+input:disabled {
+    background-color: #F1F5F9;
+    cursor: not-allowed;
+}
+
+/* Cihaz istatistikleri */
+
+.device-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card p.status-success {
+    color: var(--success-color);
+}
+
+.stat-card p.status-danger {
+    color: var(--danger-color);
+}
+
+/* Cihaz kartı */
+
+.device-card {
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 16px;
+}
+
+/* Cihaz başlığı */
+
+.device-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.device-header h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+}
+
+/* Bağlantı etiketleri */
+
+.device-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.device-online {
+    background-color: #DCFCE7;
+    color: #166534;
+}
+
+.device-offline {
+    background-color: #FEE2E2;
+    color: #B91C1C;
+}
+
+/* Cihaz ayrıntıları */
+
+.device-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.detail-label {
+    color: var(--muted-color);
+}
+
+/* Donanım bilgileri */
+
+.hardware-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.hardware-item {
+    padding: 16px;
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.hardware-item h3 {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+/* Güncel olmayan cihaz bilgileri */
+
+.stale-data {
+    opacity: 0.6;
+}
+
+/* RFID olay filtreleri */
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* Durum renkleri */
+
+.status-neutral {
+    color: var(--muted-color);
+    font-weight: 600;
+}
+
+.stat-card p.status-neutral {
+    color: var(--muted-color);
+}
+
+.stat-card p.status-warning {
+    color: var(--warning-color);
+}
+
+/* RFID kodları */
+
+.epc-cell {
+    font-family: monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-width: 130px;
+}
+
+/* Olay ayrıntıları */
+
+.event-details {
+    min-width: 100px;
+}
+
+.event-details summary {
+    cursor: pointer;
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.event-details[open] {
+    min-width: 220px;
+}
+
+.event-details p {
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+/* RFID etiket sonuçları */
+
+.tag-result {
+    margin-top: 12px;
+    padding: 12px;
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.tag-result strong {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.tag-result pre {
+    margin-top: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+}
+
+/* Açıklama ve filtre mesajları */
+
+.event-note {
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--muted-color);
+}
+
+#filter-message:not(:empty) {
+    margin-top: 12px;
+}
+
+#event-update-time {
+    margin-bottom: 12px;
+}
+/* RFID olay tablosunun hizalanması */
+
+#event-list td {
+    vertical-align: top;
+}
+
+/* Olay ayrıntılarının boyutu */
+
+.event-details[open] {
+    min-width: 220px;
+    max-width: 280px;
+}
+
+.event-details p {
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 6px;
+}
+
+/* Etiket sonuçlarının daha kompakt görünümü */
+
+.tag-result {
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.tag-result strong {
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+/* Türkçe tarih ve saat filtreleri */
+
+.filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.decision-field {
+    grid-column: 1 / -1;
+}
+
+/* Tarih kartları */
+
+.date-filter-card {
+    background-color: var(--background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    min-width: 0;
+}
+
+.date-filter-card legend {
+    padding: 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.date-filter-card h3 {
+    font-size: 14px;
+    margin-top: 20px;
+    margin-bottom: 12px;
+}
+
+/* Gün, ay ve yıl alanları */
+
+.date-parts {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    gap: 10px;
+}
+
+/* Saat ve dakika alanları */
+
+.time-parts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.date-parts input,
+.date-parts select,
+.time-parts select {
+    min-width: 0;
+    padding: 10px;
+}
+
+.date-filter-card label {
+    font-size: 12px;
+    color: var(--muted-color);
+}
+
+#event-filter-form .event-note {
+    margin-bottom: 0;
+}

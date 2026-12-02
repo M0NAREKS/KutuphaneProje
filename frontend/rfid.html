@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RFID Eşleştirme - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html" class="active"
+                   aria-current="page">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <h1>RFID Eşleştirme</h1>
+
+                <p>Fiziksel kitaplara RFID etiketi tanımlayınız.</p>
+
+                <p id="page-status" role="status"></p>
+
+            </header>
+
+            <div class="form-grid">
+
+                <!-- Kitap sorgulama -->
+
+                <section class="content-card">
+
+                    <h2>1. Kitap Sorgulama</h2>
+
+                    <form id="rfid-lookup-form">
+
+                        <label for="rfid-barcode">
+                            Kitap Barkodu
+                        </label>
+
+                        <input type="text"
+                               id="rfid-barcode"
+                               placeholder="Örn. BK0005"
+                               required>
+
+                        <button type="submit"
+                                class="btn-primary">
+                            Kitabı Sorgula
+                        </button>
+
+                    </form>
+
+                    <div id="rfid-copy-result"
+                         class="lookup-result"
+                         aria-live="polite">
+
+                        Henüz kitap sorgulanmadı.
+
+                    </div>
+
+                </section>
+
+                <!-- RFID etiketi tanımlama -->
+
+                <section class="content-card">
+
+                    <h2>2. RFID Etiketi Tanımlama</h2>
+
+                    <form id="rfid-form">
+
+                        <label for="rfid-epc">
+                            UHF EPC Kodu
+                        </label>
+
+                        <input type="text"
+                               id="rfid-epc"
+                               placeholder="RFID etiket kodunu giriniz"
+                               required disabled>
+
+                        <button type="submit"
+                                id="rfid-save"
+                                class="btn-primary"
+                                disabled>
+
+                            RFID Eşleştir
+
+                        </button>
+
+                        <button type="button"
+                                id="rfid-clear"
+                                class="btn-secondary">
+
+                            İşlemi Temizle
+
+                        </button>
+
+                    </form>
+
+                    <div id="rfid-result"
+                         class="lookup-result"
+                         role="status"></div>
+
+                </section>
+
+            </div>
+
+            <section class="content-card">
+
+                <h2>RFID Hakkında</h2>
+
+                <p>
+                    RFID etiketi fiziksel kitabın kimliğidir.
+                    Her EPC kodu yalnızca bir fiziksel
+                    kitapla eşleştirilebilir.
+                </p>
+
+                <p>
+                    Kitabın ödünç durumu RFID etiketine
+                    yazılmaz. Bu bilgi merkezi sunucuda tutulur.
+                </p>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/rfid.js"></script>
+
+</body>
+</html>
