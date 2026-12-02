@@ -25,3 +25,4 @@ def get_now() -> datetime:
 
 DbConnection = Annotated[sqlite3.Connection, Depends(get_db)]
 Now = Annotated[datetime, Depends(get_now)]
+AppSettings = Annotated[Settings, Depends(get_settings)]

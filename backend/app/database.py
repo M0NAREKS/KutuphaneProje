@@ -36,14 +36,15 @@ def open_connection(database_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 @contextmanager
-def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+def transaction(conn: sqlite3.Connection, *, read_only: bool = False) -> Iterator[sqlite3.Connection]:
     """Blok içindeki işlemleri tek transaction olarak çalıştırır.
 
     Hata olursa tüm değişiklikler geri alınır ve hata yeniden fırlatılır.
-    BEGIN IMMEDIATE, yazma kilidini en başta alır; eşzamanlı iki yazma işlemi
-    birbirinin ara durumunu göremez.
+    Yazma işlemlerinde BEGIN IMMEDIATE, yazma kilidini en başta alır; eşzamanlı iki yazma işlemi
+    birbirinin ara durumunu göremez. read_only=True, yazma kilidi almadan tutarlı bir okuma
+    anlık görüntüsü sağlar (ör. birden çok etiketin aynı anda değerlendirilmesi).
     """
-    conn.execute("BEGIN IMMEDIATE")
+    conn.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
     try:
         yield conn
     except BaseException:

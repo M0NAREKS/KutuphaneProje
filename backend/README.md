@@ -3,9 +3,17 @@
 FastAPI + SQLite merkezi sunucu. API sözleşmesi: [`docs/api-contract.md`](../docs/api-contract.md),
 mimari: [`docs/architecture.md`](../docs/architecture.md), test senaryoları: [`docs/test-scenarios.md`](../docs/test-scenarios.md).
 
-> Durum: **Aşama 3** — iskelet, `GET /api/v1/health`, veritabanı şeması ve örnek veriler, kitap/kopya/üye uçları,
-> RFID bağlama, ödünç alma/iade ve ödünç listesi. Görevli uçları yalnız bu bilgisayardan (127.0.0.1 / ::1)
-> erişilebilir. Kapı (gate), cihaz ve dashboard uçları sonraki aşamalarda eklenecek.
+> Durum: **Aşama 4** — sözleşmedeki tüm uçlar hazır: kitap/kopya/üye, RFID bağlama, ödünç/iade, kapı doğrulama
+> (`gate/verify`), olay kaydı (`gate/events`), heartbeat, cihaz listesi ve dashboard. Görevli uçları yalnız bu
+> bilgisayardan (127.0.0.1 / ::1), cihaz uçları `X-Device-Key` başlığıyla erişilebilir. Frontend'in aynı origin'den
+> sunulması sonraki aşamada eklenecek.
+
+## Pi geliştiricisi için
+
+- Sunucu adresi: aynı PC'de `http://127.0.0.1:8000`, LAN'da sunucu bilgisayarının IP'si (ör. `http://192.168.1.100:8000`).
+- Her cihaz POST isteğinde `X-Device-Key: <backend/.env içindeki DEVICE_API_KEY>` başlığı gönderilir; gövdedeki
+  `device_id` `GATE_01` olmalıdır. Anahtar özel kanaldan iletilir.
+- Uçlar ve gövde biçimleri: [`docs/api-contract.md`](../docs/api-contract.md) bölüm 6.
 
 ## Gereksinimler
 

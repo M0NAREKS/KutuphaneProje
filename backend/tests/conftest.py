@@ -23,6 +23,7 @@ TEST_START_TIME = datetime(2026, 12, 2, 10, 0, 0, tzinfo=UTC)
 
 TEST_DEVICE_ID = "GATE_01"
 TEST_DEVICE_API_KEY = "test-device-key-not-secret"
+DEVICE_HEADERS = {"X-Device-Key": TEST_DEVICE_API_KEY}
 
 # Görevli istekleri loopback'ten, Pi istekleri yerel ağdan gelir.
 LOOPBACK_CLIENT = ("127.0.0.1", 50000)

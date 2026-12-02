@@ -20,6 +20,9 @@ STAFF_REQUESTS = [
     ("GET", "/api/v1/loans", None),
     ("POST", "/api/v1/loans/borrow", {"member_id": 1, "copy_id": 2}),
     ("POST", "/api/v1/loans/return", {"copy_id": 1}),
+    ("GET", "/api/v1/devices", None),
+    ("GET", "/api/v1/gate/events", None),
+    ("GET", "/api/v1/dashboard", None),
 ]
 
 

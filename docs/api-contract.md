@@ -39,7 +39,11 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
   1. `X-Device-Key` başlığı mevcut ve yapılandırılmış anahtarla birebir aynı.
   2. Gövdedeki `device_id`, anahtarın ait olduğu cihaz kimliğiyle (`DEVICE_ID`) aynı.
   3. `device_id` sunucunun `devices` tablosunda kayıtlı (kayıtsız cihaz → 401; heartbeat dahil).
-- 401 yanıtının `detail` metni hangi koşulun başarısız olduğunu açığa vurmaz (anahtar mı, cihaz mı ayrımı yapılmaz).
+- 401 yanıtının `detail` metni her durumda `"Invalid device credentials"`'dır; hangi koşulun başarısız olduğunu
+  açığa vurmaz (anahtar mı, cihaz mı ayrımı yapılmaz).
+- Anahtar (1) gövde doğrulamasından **önce** kontrol edilir: yanlış anahtar + geçersiz gövde → 401.
+  `device_id` kontrolleri (2, 3) gövde doğrulandıktan sonra yapılır: doğru anahtar + geçersiz gövde → 422.
+- Anahtar karşılaştırması büyük/küçük harfe duyarlıdır ve sabit sürelidir.
 - Sunucu, LAN testinde `--no-proxy-headers` ile çalışır; `X-Forwarded-For` gibi başlıklar istemci adresi olarak kabul edilmez.
 
 > v0.1 yalnızca izole yerel ağ, test verisi ve düz HTTP içindir. Gerçek kullanım öncesi HTTPS ve görevli kimlik doğrulaması gerekir.
@@ -175,9 +179,9 @@ Tüm zamanlar sunucu saatiyle üretilir; istemci zaman göndermez.
 |---|---|
 | `limit` | Varsayılan 50, en az 1, en çok 100. Aralık dışı → 422. |
 | `decision` | İsteğe bağlı; `ALLOW`, `DENY`, `REVIEW`, `ERROR`. Başka değer → 422. |
-| `from`, `to` | İsteğe bağlı, ISO 8601 UTC. `observed_at` alanına uygulanır; **aralık dahildir** (`from <= observed_at <= to`). |
+| `from`, `to` | İsteğe bağlı, saat dilimi içeren ISO 8601 (ör. `2026-12-01T10:00:00Z`; saat dilimsiz değer → 422). `observed_at` alanına uygulanır; **aralık dahildir** (`from <= observed_at <= to`). `+` içeren değerler URL'de kodlanmalıdır (`%2B`). |
 
-Sıralama: en yeni olay önce (`observed_at` azalan).
+Sıralama: en yeni olay önce (`observed_at` azalan; eşitlikte `received_at` azalan). Hiç olay yoksa boş dizi `[]`.
 
 ### 4.6 Dashboard
 
@@ -247,9 +251,12 @@ Tüm cihaz POST isteklerinde `X-Device-Key` başlığı gönderilir ([Bölüm 2]
                "E20000000000000000000002"]}
 ```
 
-- `request_id` geçerli bir UUID olmalı → aksi halde 422.
-- `rfid_tags` boş olamaz → boş liste 422. (Boş listeye izin kararı verilmez.)
+- `request_id` tireli kanonik UUID biçiminde olmalı (`8-4-4-4-12` onaltılık; büyük/küçük harf serbest) → aksi halde 422.
+  Yanıttaki `request_id`, istekte gönderilen metnin **birebir** aynısıdır.
+- `rfid_tags` bir metin dizisi olmalı ve boş olamaz → boş liste 422. (Boş listeye izin kararı verilmez.)
+  Listedeki tek bir geçersiz EPC bile tüm isteği 422 ile reddeder.
 - EPC'ler normalize edilir ve **tekilleştirilir**; her benzersiz EPC için tam bir sonuç döner. Sonuç sırası, EPC'nin istekte ilk görüldüğü sıradır.
+- Tüm etiketler aynı veritabanı anlık görüntüsü üzerinden değerlendirilir.
 
 Etiket bazında karar:
 
@@ -302,9 +309,14 @@ Pi, doğrulama ve çıktı davranışı (LED/buzzer) sonrasında olayı kaydetti
 
 Gövde kuralları (ihlal → 422):
 
-- `event_id` geçerli UUID. `decision` ∈ `ALLOW`, `DENY`, `REVIEW`, `ERROR`. `observed_at` UTC zaman damgası.
-- Başarılı sorgu olayında (`ALLOW`/`DENY`/`REVIEW`) `reason` = `null`; ayrıntılı gerekçeler `results` içindedir.
+- `event_id` tireli kanonik UUID. `decision` ∈ `ALLOW`, `DENY`, `REVIEW`, `ERROR`.
+- `observed_at` saat dilimi içeren ISO 8601 zaman damgası (`Z` veya `+03:00` gibi); saat dilimi yoksa 422.
+  Sunucu UTC'ye çevirip `...Z` biçiminde saklar.
+- Başarılı sorgu olayında (`ALLOW`/`DENY`/`REVIEW`) `reason` = `null`, `rfid_tags` ve `results` boş olamaz;
+  ayrıntılı gerekçeler `results` içindedir. `results` öğeleri verify cevabındaki biçimdedir.
 - `ERROR` olayında `results` boş dizi ve `reason` ∈ `API_UNAVAILABLE`, `INVALID_RESPONSE`.
+- `rfid_tags` Pi'nin gönderdiği haliyle saklanır (normalleştirilmez).
+- Gövdedeki bilinmeyen alanlar (ör. istemcinin gönderdiği `received_at`) yok sayılır.
 
 Sunucu olayı **yeniden değerlendirmez**; Pi'nin uyguladığı sonucu olduğu gibi kaydeder. `received_at` sunucuda (UTC) üretilir.
 
@@ -318,7 +330,9 @@ Yanıtlar:
 
 Pi, `200` ve `201` kodlarının ikisini de başarı olarak kabul eder. Geçmiş olayların tekrar gönderilmesi yalnız kayıt
 işlemidir; yeniden yetki sorgusu ve alarm üretmez. "Aynı gövde" karşılaştırması doğrulanmış alanların değerleri üzerinden
-yapılır (`received_at` hariç).
+yapılır (`received_at` hariç): `event_id` büyük/küçük harfe duyarsızdır (küçük harfle saklanır), aynı anı gösteren
+`observed_at` yazımları (`15:10:00Z` ve `18:10:00+03:00`) aynı kabul edilir. Tekrar gönderimde ilk kaydın `received_at`
+değeri korunur.
 
 ### 6.4 `POST /devices/heartbeat`
 
@@ -332,6 +346,8 @@ Yanıt `200` `{"ok": true}`.
 - Sunucu cihazın `last_seen_at` değerini **kendi UTC saatiyle** ve `reader_mode` değerini istektekiyle günceller.
 - Kayıtsız cihaz → 401 (cihaz otomatik oluşturulmaz).
 - `is_online`: `last_seen_at` `null` değilse ve şu andan en fazla 30 saniye önceyse `true`. 30 saniyeden eskiyse veya `null` ise `false`.
+  Sınır: tam 30 saniye → `true`, 31 saniye → `false` (zaman damgaları saniye hassasiyetindedir).
+- Gövdedeki bilinmeyen alanlar (ör. istemcinin gönderdiği `last_seen_at`) yok sayılır.
 
 ## Ekip kararları
 

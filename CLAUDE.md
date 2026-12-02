@@ -117,9 +117,9 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 0 | İskelet, `.env` yükleme, `GET /health`, pytest altyapısı | Tamam — 21 test geçti, `2ab345c` |
 | 1 | `database.py`, `init_db`, `seed_db`, UTC zaman yardımcıları | Tamam — 71 test geçti, `281ba03` |
 | 2 | Kitap/kopya/üye API'si, RFID bağlama, görevli uçlarında loopback kontrolü | Tamam — 171 test geçti, `282eea5` |
-| 3 | Ödünç/iade (`loan_service`), `GET /loans`, test saati (`get_now`) | Tamam — 206 test geçti, "Stage 3" commit'i (`git log`) |
-| 4 | Gate verify/events, heartbeat, cihazlar, dashboard | **Sıradaki** |
-| 5 | Cihaz anahtarı, hata davranışı, frontend statik servis, kalıcılık | Bekliyor |
+| 3 | Ödünç/iade (`loan_service`), `GET /loans`, test saati (`get_now`) | Tamam — 206 test geçti, `fac8eb9` |
+| 4 | Gate verify/events, heartbeat, cihazlar, dashboard, cihaz anahtarı (`X-Device-Key`) | Tamam — 326 test geçti, "Stage 4" commit'i (`git log`) |
+| 5 | Hata davranışı (500), frontend statik servis, yeniden başlatmada kalıcılık, gerçek LAN testi | **Sıradaki** |
 | 6 | Teslim: README, kontrol listesi, ortak test, `develop` PR | Bekliyor |
 
 Bir commit kendi kodunu içeremediği için son aşamanın commit kodu bir sonraki aşamanın güncellemesinde yazılır.
