@@ -667,3 +667,134 @@ input:disabled {
 #event-filter-form .event-note {
     margin-bottom: 0;
 }
+
+/* ======================================
+   RFID OLAY GEÇMİŞİ — YENİ TABLO TASARIMI
+   ====================================== */
+
+.event-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 520px;
+}
+
+/* Tablo hücreleri */
+
+.event-table th,
+.event-table td {
+    padding: 12px 10px;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+/* Sütun genişlikleri */
+
+.event-table th:nth-child(1) {
+    width: 22%;
+}
+
+.event-table th:nth-child(2) {
+    width: 32%;
+}
+
+.event-table th:nth-child(3) {
+    width: 32%;
+}
+
+.event-table th:nth-child(4) {
+    width: 14%;
+}
+
+/* Ana bilgiler */
+
+.event-table .event-main {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* İkincil bilgiler */
+
+.event-table .event-sub {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted-color);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* Ayrıntı butonu */
+
+.event-table .event-toggle {
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: normal;
+    max-width: 100%;
+}
+
+/* Kapalı ayrıntıları gizleme */
+
+.event-table .event-detail-row[hidden] {
+    display: none;
+}
+
+/* Açılan ayrıntı satırı */
+
+.event-table .event-detail-row > td {
+    background-color: var(--background-color);
+    padding: 14px;
+}
+
+/* Ayrıntı paneli */
+
+.event-table .event-detail-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/* Genel olay bilgileri */
+
+.event-table .event-meta {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+/* Ayrıntı metinleri */
+
+.event-table .event-detail-panel p {
+    margin: 4px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* RFID etiket kartları */
+
+.event-table .tag-result {
+    margin: 0;
+    padding: 14px;
+    background-color: var(--card-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    min-width: 0;
+}
+
+.event-table .tag-result strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+/* Küçük ekranlara uyum */
+
+@media (max-width: 1000px) {
+
+    .event-table .event-detail-panel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}

@@ -8,6 +8,10 @@ import {
     updateBook
 } from "./api.js";
 
+import {
+    addCell
+} from "./app.js";
+
 // Kitap ve kopya listeleri
 
 let allBooks = [];
@@ -51,9 +55,20 @@ function setBusy(value) {
     [bookForm, copyForm].forEach(form => {
 
         Array.from(form.elements).forEach(element => {
+
             element.disabled = busy || !ready;
         });
     });
+
+    searchInput.disabled = busy || !ready;
+}
+
+// Sayfanın durum mesajını gösterme
+
+function showPageStatus(message, status = "") {
+
+    pageStatus.textContent = message;
+    pageStatus.className = status;
 }
 
 // Başarı ve hata mesajları
@@ -67,15 +82,17 @@ function showMessage(message, success) {
         : "status-danger";
 }
 
-// Tablo hücresi oluşturma
+// Tablo durum mesajı oluşturma
 
-function addCell(row, value) {
+function showTableMessage(message) {
 
+    bookList.replaceChildren();
+
+    const row = bookList.insertRow();
     const cell = row.insertCell();
 
-    cell.textContent = value ?? "—";
-
-    return cell;
+    cell.colSpan = 8;
+    cell.textContent = message;
 }
 
 // Kitap kopyalarını tabloya yazdırma
@@ -87,13 +104,13 @@ function renderBooks(copies) {
     bookCount.textContent =
         copies.length + " kitap kopyası bulundu.";
 
+    // Boş liste kontrolü
+
     if (copies.length === 0) {
 
-        const row = bookList.insertRow();
-        const cell = row.insertCell();
-
-        cell.colSpan = 8;
-        cell.textContent = "Kitap bulunamadı.";
+        showTableMessage(
+            "Aramaya uygun kitap kopyası bulunamadı."
+        );
 
         return;
     }
@@ -107,16 +124,38 @@ function renderBooks(copies) {
         addCell(row, copy.author);
         addCell(row, copy.isbn);
         addCell(row, copy.barcode);
-        addCell(row, copy.rfid_epc);
+
+        // RFID EPC
+
+        const epcCell = addCell(
+            row,
+            copy.rfid_epc
+        );
+
+        epcCell.className = "epc-cell";
+
+        // Ödünç durumu sunucudan alınır
+
+        let loanStatus = "Bilinmiyor";
+        let statusClass = "status-neutral";
+
+        if (copy.is_borrowed === true) {
+
+            loanStatus = "Ödünçte";
+            statusClass = "status-warning";
+
+        } else if (copy.is_borrowed === false) {
+
+            loanStatus = "Mevcut";
+            statusClass = "status-success";
+        }
 
         const status = addCell(
             row,
-            copy.is_borrowed ? "Ödünçte" : "Mevcut"
+            loanStatus
         );
 
-        status.className = copy.is_borrowed
-            ? "status-warning"
-            : "status-success";
+        status.className = statusClass;
 
         // RFID eşleştirme bağlantısı
 
@@ -138,7 +177,7 @@ function renderBooks(copies) {
     });
 }
 
-// Arama işlemi
+// Kitap adı ve barkod ile arama
 
 function filterBooks() {
 
@@ -148,15 +187,24 @@ function filterBooks() {
 
     const search = searchInput.value.trim();
 
+    const titleSearch =
+        search.toLocaleLowerCase("tr-TR");
+
+    const barcodeSearch =
+        search.toLowerCase();
+
     const filtered = allCopies.filter(copy => {
 
-        return copy.title
-            .toLocaleLowerCase("tr-TR")
-            .includes(search.toLocaleLowerCase("tr-TR"))
+        const title = String(
+            copy.title ?? ""
+        ).toLocaleLowerCase("tr-TR");
 
-            || copy.barcode
-            .toLowerCase()
-            .includes(search.toLowerCase());
+        const barcode = String(
+            copy.barcode ?? ""
+        ).toLowerCase();
+
+        return title.includes(titleSearch) ||
+            barcode.includes(barcodeSearch);
     });
 
     renderBooks(filtered);
@@ -187,17 +235,36 @@ function renderBookOptions(selectedId) {
         bookSelect.appendChild(option);
     });
 
-    bookSelect.value = String(selectedId ?? "");
+    bookSelect.value =
+        String(selectedId ?? "");
 }
 
 // API'den verileri yükleme
 
-async function loadBooks(selectedId = bookSelect.value) {
+async function loadBooks(
+    selectedId = bookSelect.value
+) {
+
+    showPageStatus(
+        "Kitap bilgileri yükleniyor..."
+    );
 
     const [books, copies] = await Promise.all([
         listBooks(),
         listCopies()
     ]);
+
+    // API yanıtlarının biçimini kontrol et
+
+    if (
+        !Array.isArray(books) ||
+        !Array.isArray(copies)
+    ) {
+
+        throw new Error(
+            "Sunucudan geçersiz kitap listesi alındı."
+        );
+    }
 
     allBooks = books;
     allCopies = copies;
@@ -205,11 +272,23 @@ async function loadBooks(selectedId = bookSelect.value) {
     ready = true;
 
     renderBookOptions(selectedId);
+
     filterBooks();
 
-    pageStatus.textContent = USE_MOCK
-        ? "Geliştirme modu — Örnek veriler"
-        : "Kitap listesi güncellendi.";
+    // Eski veri işaretini kaldır
+
+    bookList.classList.remove("stale-data");
+
+    // Yükleme tamamlandığında durum mesajını değiştir
+
+    showPageStatus(
+
+        USE_MOCK
+            ? "Geliştirme modu — Kitap bilgileri yüklendi."
+            : "Kitap bilgileri başarıyla güncellendi.",
+
+        "status-success"
+    );
 }
 
 // Kitap formunu başlangıç haline döndürme
@@ -220,8 +299,11 @@ function resetBookForm() {
 
     editingBookId = null;
 
-    formTitle.textContent = "Yeni Kitap Ekle";
-    saveBookButton.textContent = "Kitap Ekle";
+    formTitle.textContent =
+        "Yeni Kitap Ekle";
+
+    saveBookButton.textContent =
+        "Kitap Ekle";
 
     cancelButton.hidden = true;
 }
@@ -236,33 +318,57 @@ async function runMutation(action) {
 
     setBusy(true);
 
-    formMessage.textContent = "İşlem gerçekleştiriliyor...";
+    formMessage.textContent =
+        "İşlem gerçekleştiriliyor...";
+
     formMessage.className = "";
 
     try {
 
         const result = await action();
 
-        showMessage(result.message, true);
+        showMessage(
+            result.message,
+            true
+        );
+
+        // Başarılı işlemden sonra listeyi yenile
 
         try {
 
-            await loadBooks(result.selectedId);
+            await loadBooks(
+                result.selectedId
+            );
 
         } catch (error) {
 
             ready = false;
 
-            pageStatus.textContent =
+            bookList.classList.add("stale-data");
+
+            bookCount.textContent =
+                "Son yüklenen liste — Güncel olmayabilir.";
+
+            showPageStatus(
+
                 "Kayıt başarılı ancak liste yenilenemedi. " +
-                "Sayfayı yeniden yükleyiniz.";
+                "Gösterilen bilgiler eski olabilir. " +
+                "Sayfayı yeniden yükleyiniz.",
+
+                "status-warning"
+            );
 
             console.error(error);
         }
 
     } catch (error) {
 
-        showMessage(error.message, false);
+        showMessage(
+            error.message,
+            false
+        );
+
+        console.error(error);
 
     } finally {
 
@@ -276,11 +382,20 @@ bookForm.addEventListener("submit", async event => {
 
     event.preventDefault();
 
+    if (busy || !ready) {
+        return;
+    }
+
     const payload = {
+
         title: titleInput.value.trim(),
+
         author: authorInput.value.trim(),
+
         isbn: isbnInput.value.trim() || null
     };
+
+    // Zorunlu alanları kontrol et
 
     if (!payload.title || !payload.author) {
 
@@ -294,19 +409,28 @@ bookForm.addEventListener("submit", async event => {
 
     await runMutation(async () => {
 
-        const isEditing = editingBookId !== null;
+        const isEditing =
+            editingBookId !== null;
 
         const book = isEditing
-            ? await updateBook(editingBookId, payload)
+
+            ? await updateBook(
+                editingBookId,
+                payload
+            )
+
             : await createBook(payload);
 
         resetBookForm();
 
         return {
+
             selectedId: book.id,
 
             message: isEditing
+
                 ? "Kitap başarıyla güncellendi."
+
                 : "Kitap kaydı oluşturuldu. Fiziksel kopya ekleyebilirsiniz."
         };
     });
@@ -318,12 +442,24 @@ copyForm.addEventListener("submit", async event => {
 
     event.preventDefault();
 
+    if (busy || !ready) {
+        return;
+    }
+
     const payload = {
+
         book_id: Number(bookSelect.value),
+
         barcode: barcodeInput.value.trim()
     };
 
-    if (!payload.book_id || !payload.barcode) {
+    // Kitap kimliği ve barkod kontrolü
+
+    if (
+        !Number.isInteger(payload.book_id) ||
+        payload.book_id <= 0 ||
+        !payload.barcode
+    ) {
 
         showMessage(
             "Kitap seçiniz ve barkod giriniz.",
@@ -340,8 +476,11 @@ copyForm.addEventListener("submit", async event => {
         barcodeInput.value = "";
 
         return {
+
             selectedId: payload.book_id,
-            message: "Fiziksel kopya başarıyla eklendi."
+
+            message:
+                "Fiziksel kopya başarıyla eklendi."
         };
     });
 });
@@ -376,12 +515,16 @@ editButton.addEventListener("click", () => {
     authorInput.value = book.author;
     isbnInput.value = book.isbn ?? "";
 
-    formTitle.textContent = "Kitap Düzenle";
-    saveBookButton.textContent = "Değişiklikleri Kaydet";
+    formTitle.textContent =
+        "Kitap Düzenle";
+
+    saveBookButton.textContent =
+        "Değişiklikleri Kaydet";
 
     cancelButton.hidden = false;
 
     formMessage.textContent = "";
+    formMessage.className = "";
 
     titleInput.focus();
 });
@@ -390,14 +533,22 @@ editButton.addEventListener("click", () => {
 
 cancelButton.addEventListener("click", () => {
 
+    if (busy) {
+        return;
+    }
+
     resetBookForm();
 
     formMessage.textContent = "";
+    formMessage.className = "";
 });
 
 // Arama kutusunu dinleme
 
-searchInput.addEventListener("input", filterBooks);
+searchInput.addEventListener(
+    "input",
+    filterBooks
+);
 
 // Sayfanın ilk açılışı
 
@@ -405,22 +556,35 @@ async function initialize() {
 
     setBusy(true);
 
+    bookCount.textContent =
+        "Kitaplar yükleniyor...";
+
+    showTableMessage(
+        "Kitap bilgileri alınıyor..."
+    );
+
     try {
 
         await loadBooks();
 
     } catch (error) {
 
-        pageStatus.textContent =
-            "Kitaplar yüklenemedi: " + error.message;
+        ready = false;
 
-        bookList.replaceChildren();
+        showPageStatus(
 
-        const row = bookList.insertRow();
-        const cell = row.insertCell();
+            "Kitaplar yüklenemedi: " +
+            error.message,
 
-        cell.colSpan = 8;
-        cell.textContent = "Veri alınamadı.";
+            "status-danger"
+        );
+
+        bookCount.textContent =
+            "Kitap listesi alınamadı.";
+
+        showTableMessage(
+            "Veri alınamadı. Sayfayı yeniden yükleyiniz."
+        );
 
         console.error(error);
 

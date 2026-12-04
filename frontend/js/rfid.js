@@ -45,7 +45,7 @@ pageStatus.textContent = USE_MOCK
     ? "Geliştirme modu — Örnek veriler"
     : "Gerçek API modu";
 
-// Sonuç mesajlarını gösterme
+// Sonuç mesajlarını güvenli biçimde gösterme
 
 function showResult(element, message, status = "") {
 
@@ -54,8 +54,23 @@ function showResult(element, message, status = "") {
     element.className = "lookup-result";
 
     if (status) {
+
         element.classList.add(status);
     }
+}
+
+// EPC kodunu standart biçime dönüştürme
+
+function normalizeEpc(value) {
+
+    return value.trim().toUpperCase();
+}
+
+// EPC karakterlerini doğrulama
+
+function isValidEpc(value) {
+
+    return /^[0-9A-F]+$/.test(value);
 }
 
 // Form durumunu güncelleme
@@ -93,18 +108,54 @@ function renderCopy(copy) {
     const epc = copy.rfid_epc ??
         "Henüz tanımlanmamış";
 
-    showResult(
-        copyResult,
+    const loanStatus = copy.is_borrowed
+        ? "Ödünçte"
+        : "Mevcut";
+
+    let message =
 
         "Kitap: " + copy.title + "\n" +
         "Yazar: " + copy.author + "\n" +
         "Kopya ID: " + copy.id + "\n" +
         "Barkod: " + copy.barcode + "\n" +
-        "RFID EPC: " + epc,
+        "RFID EPC: " + epc + "\n" +
+        "Kitap durumu: " + loanStatus;
 
-        copy.rfid_epc
-            ? "status-success"
-            : "status-warning"
+    // Ödünçteki kitaplar için bilgilendirme
+
+    if (copy.is_borrowed) {
+
+        message +=
+            "\n\nUyarı: Ödünçteki kitabın RFID etiketi değiştirilemez." +
+            "\nMevcut EPC tekrar gönderilebilir.";
+    }
+
+    // Eski mock kayıtlarında geçersiz EPC varsa uyar
+
+    const hasInvalidEpc =
+        copy.rfid_epc &&
+        !isValidEpc(
+            normalizeEpc(copy.rfid_epc)
+        );
+
+    if (hasInvalidEpc) {
+
+        message +=
+            "\n\nUyarı: Mevcut RFID kodu geçersiz. " +
+            "Geçerli bir EPC ile güncellenmelidir.";
+    }
+
+    const status =
+        copy.is_borrowed ||
+        !copy.rfid_epc ||
+        hasInvalidEpc
+            ? "status-warning"
+            : "status-success";
+
+    showResult(
+        copyResult,
+        message,
+        status
     );
 }
 
@@ -170,6 +221,7 @@ async function lookupCopy() {
     }
 
     if (selectedCopy) {
+
         epcInput.focus();
     }
 }
@@ -190,12 +242,13 @@ rfidForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     if (busy || !selectedCopy) {
+
         return;
     }
 
-    const epc = epcInput.value
-        .trim()
-        .toUpperCase();
+    const epc = normalizeEpc(epcInput.value);
+
+    // Boş EPC kontrolü
 
     if (!epc) {
 
@@ -208,14 +261,36 @@ rfidForm.addEventListener("submit", async event => {
         return;
     }
 
+    // Geçersiz karakter kontrolü
+
+    if (!isValidEpc(epc)) {
+
+        showResult(
+            rfidResult,
+            "RFID EPC yalnızca 0-9 ve A-F karakterlerinden oluşmalıdır.",
+            "status-danger"
+        );
+
+        return;
+    }
+
+    // Mevcut EPC ile aynı mı?
+
+    const sameEpc =
+        selectedCopy.rfid_epc === epc;
+
+    epcInput.value = epc;
+
     setBusy(true);
 
     showResult(
         rfidResult,
-        "RFID eşleştiriliyor..."
+        "RFID eşleştirme isteği gönderiliyor..."
     );
 
     try {
+
+        // Nihai kararı API verir
 
         const updatedCopy = await linkRfid(
             selectedCopy.id,
@@ -226,23 +301,50 @@ rfidForm.addEventListener("submit", async event => {
 
         selectedCopy = updatedCopy;
 
-        epcInput.value = updatedCopy.rfid_epc;
+        epcInput.value =
+            updatedCopy.rfid_epc ?? "";
 
         renderCopy(updatedCopy);
 
-        showResult(
-            rfidResult,
-            "RFID etiketi başarıyla eşleştirildi.",
-            "status-success"
-        );
+        if (sameEpc) {
+
+            showResult(
+                rfidResult,
+                "Mevcut EPC başarıyla doğrulandı.",
+                "status-success"
+            );
+
+        } else {
+
+            showResult(
+                rfidResult,
+                "RFID etiketi başarıyla eşleştirildi.",
+                "status-success"
+            );
+        }
 
     } catch (error) {
 
-        showResult(
-            rfidResult,
-            "Eşleştirme başarısız: " + error.message,
-            "status-danger"
-        );
+        if (error.status === 409) {
+
+            showResult(
+                rfidResult,
+                "RFID eşleştirme çakışması: " +
+                error.message,
+                "status-danger"
+            );
+
+        } else {
+
+            showResult(
+                rfidResult,
+                "Eşleştirme başarısız: " +
+                error.message,
+                "status-danger"
+            );
+        }
+
+        console.error(error);
 
     } finally {
 
@@ -268,11 +370,36 @@ barcodeInput.addEventListener("input", () => {
     updateForm();
 });
 
-// EPC değiştiğinde butonu güncelle
+// EPC değiştiğinde giriş kontrolü
 
 epcInput.addEventListener("input", () => {
 
-    showResult(rfidResult, "");
+    const epc = normalizeEpc(epcInput.value);
+
+    if (epc && !isValidEpc(epc)) {
+
+        showResult(
+            rfidResult,
+            "RFID kodunda geçersiz karakter bulunuyor.",
+            "status-danger"
+        );
+
+    } else if (
+        selectedCopy?.is_borrowed &&
+        epc &&
+        epc !== selectedCopy.rfid_epc
+    ) {
+
+        showResult(
+            rfidResult,
+            "Uyarı: Kitap ödünçte. RFID değişikliği API tarafından reddedilebilir.",
+            "status-warning"
+        );
+
+    } else {
+
+        showResult(rfidResult, "");
+    }
 
     updateForm();
 });

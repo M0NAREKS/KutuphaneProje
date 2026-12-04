@@ -114,7 +114,7 @@
 
                         </div>
 
-                        <!-- Başlangıç tarihi ve saati -->
+                        <!-- Başlangıç tarihi -->
 
                         <fieldset class="date-filter-card">
 
@@ -123,30 +123,18 @@
                             <div class="date-parts">
 
                                 <div class="filter-field">
-
-                                    <label for="from-day">
-                                        Gün
-                                    </label>
-
+                                    <label for="from-day">Gün</label>
                                     <select id="from-day"></select>
-
                                 </div>
 
                                 <div class="filter-field">
-
-                                    <label for="from-month">
-                                        Ay
-                                    </label>
-
+                                    <label for="from-month">Ay</label>
                                     <select id="from-month"></select>
-
                                 </div>
 
                                 <div class="filter-field">
 
-                                    <label for="from-year">
-                                        Yıl
-                                    </label>
+                                    <label for="from-year">Yıl</label>
 
                                     <input type="number"
                                            id="from-year"
@@ -186,7 +174,7 @@
 
                         </fieldset>
 
-                        <!-- Bitiş tarihi ve saati -->
+                        <!-- Bitiş tarihi -->
 
                         <fieldset class="date-filter-card">
 
@@ -195,30 +183,18 @@
                             <div class="date-parts">
 
                                 <div class="filter-field">
-
-                                    <label for="to-day">
-                                        Gün
-                                    </label>
-
+                                    <label for="to-day">Gün</label>
                                     <select id="to-day"></select>
-
                                 </div>
 
                                 <div class="filter-field">
-
-                                    <label for="to-month">
-                                        Ay
-                                    </label>
-
+                                    <label for="to-month">Ay</label>
                                     <select id="to-month"></select>
-
                                 </div>
 
                                 <div class="filter-field">
 
-                                    <label for="to-year">
-                                        Yıl
-                                    </label>
+                                    <label for="to-year">Yıl</label>
 
                                     <input type="number"
                                            id="to-year"
@@ -260,8 +236,6 @@
 
                     </div>
 
-                    <!-- Tarih filtresi açıklaması -->
-
                     <p class="event-note">
                         Saatler 24 saatlik biçimdedir.
                         Saat seçilmezse günün tamamı dikkate alınır.
@@ -275,17 +249,13 @@
                         <button type="submit"
                                 id="filter-button"
                                 class="btn-primary">
-
                             Filtrele
-
                         </button>
 
                         <button type="button"
                                 id="clear-filters"
                                 class="btn-secondary">
-
                             Filtreleri Temizle
-
                         </button>
 
                     </div>
@@ -306,30 +276,33 @@
                     Henüz veri alınmadı.
                 </p>
 
-                <p id="event-count" class="result-count"></p>
+                <p id="event-count"
+                   class="result-count"
+                   aria-live="polite">
+                </p>
 
                 <div class="table-container">
 
-                    <table>
+                    <table class="event-table"
+                           aria-label="RFID kontrol olayları">
 
                         <thead>
                             <tr>
-                                <th>Tarih / Saat</th>
-                                <th>Cihaz</th>
-                                <th>RFID EPC</th>
-                                <th>Kitap</th>
-                                <th>Karar</th>
-                                <th>Gerekçe</th>
-                                <th>Ayrıntı</th>
+                                <th scope="col">Tarih / Saat</th>
+                                <th scope="col">Kitap</th>
+                                <th scope="col">Karar / Gerekçe</th>
+                                <th scope="col">Ayrıntı</th>
                             </tr>
                         </thead>
 
                         <tbody id="event-list">
+
                             <tr>
-                                <td colspan="7">
+                                <td colspan="4">
                                     Olaylar yükleniyor...
                                 </td>
                             </tr>
+
                         </tbody>
 
                     </table>
@@ -355,8 +328,8 @@
                 </p>
 
                 <p>
-                    Olay listesi her 5 saniyede
-                    otomatik olarak güncellenir.
+                    Olay listesi otomatik olarak güncellenir.
+                    Her sorgudan sonra 5 saniye beklenir.
                 </p>
 
             </section>

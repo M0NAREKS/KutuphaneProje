@@ -1,11 +1,14 @@
 
-import { USE_MOCK, listEvents } from "./api.js";
+import {
+    USE_MOCK,
+    listEvents
+} from "./api.js";
+
 import {
     formatDate,
     decisions,
     decisionClasses,
-    reasons,
-    addCell
+    reasons
 } from "./app.js";
 
 // HTML elemanlarını seçme
@@ -91,7 +94,7 @@ function numberOptions(start, end) {
     return options;
 }
 
-// Tarih ve saat kutularını hazırlama
+// Türkçe tarih ve saat seçeneklerini hazırlama
 
 function initializeDateFilters() {
 
@@ -150,9 +153,10 @@ function readDateFilter(prefix, isEnd = false) {
         prefix + "-minute"
     ).value;
 
-    // Alanlar boşsa tarih filtresi uygulama
+    // Tarih alanları tamamen boşsa filtre uygulama
 
     if (!day && !month && !year && !hour && !minute) {
+
         return null;
     }
 
@@ -174,7 +178,10 @@ function readDateFilter(prefix, isEnd = false) {
         Number(year) < 2000 ||
         Number(year) > 2100
     ) {
-        throw new Error("Geçerli bir yıl giriniz.");
+
+        throw new Error(
+            "Geçerli bir yıl giriniz."
+        );
     }
 
     // Eksik saat kontrolü
@@ -206,23 +213,80 @@ function readDateFilter(prefix, isEnd = false) {
         selectedHour,
         selectedMinute,
         isEnd ? 59 : 0,
-        isEnd ? 999 : 0
+        0
     );
 
-    // Geçersiz tarihleri engelle
+    // Geçersiz tarih ve saatleri engelle
 
     if (
         date.getFullYear() !== Number(year) ||
         date.getMonth() !== Number(month) - 1 ||
-        date.getDate() !== Number(day)
+        date.getDate() !== Number(day) ||
+        date.getHours() !== selectedHour ||
+        date.getMinutes() !== selectedMinute
     ) {
 
         throw new Error(
-            label + " tarihi geçersiz."
+            label + " tarihi veya saati geçersiz."
         );
     }
 
     return date;
+}
+
+// Tarihi UTC biçimine dönüştürme
+
+function toApiDate(date) {
+
+    return date
+        ? date.toISOString().replace(/\.\d{3}Z$/, "Z")
+        : "";
+}
+
+// Olayın etiket sonuçlarını alma
+
+function getResults(event) {
+
+    return Array.isArray(event.results)
+        ? event.results
+        : [];
+}
+
+// Olayın gerekçesini belirleme
+
+function getEventReason(event) {
+
+    // ERROR olaylarının genel gerekçesi
+
+    if (event.reason) {
+
+        return reasons[event.reason] ??
+            event.reason;
+    }
+
+    // Diğer olaylarda etiket sonuçlarını kullan
+
+    const matchingReasons = getResults(event)
+
+        .filter(
+            result => result?.decision === event.decision
+        )
+
+        .map(
+            result => result.reason
+        )
+
+        .filter(Boolean);
+
+    // Tekrarlanan gerekçeleri kaldır
+
+    return [...new Set(matchingReasons)]
+
+        .map(
+            reason => reasons[reason] ?? reason
+        )
+
+        .join("; ") || "—";
 }
 
 // İstatistikleri güncelleme
@@ -230,6 +294,7 @@ function readDateFilter(prefix, isEnd = false) {
 function renderStatistics(events) {
 
     const counters = {
+
         ALLOW: "allow-count",
         DENY: "deny-count",
         REVIEW: "review-count",
@@ -249,7 +314,7 @@ function renderStatistics(events) {
     );
 }
 
-// Olay ayrıntısı için metin oluşturma
+// Ayrıntı metni oluşturma
 
 function addDetail(container, label, value) {
 
@@ -261,37 +326,50 @@ function addDetail(container, label, value) {
     container.appendChild(paragraph);
 }
 
-// Çoklu RFID etiketi ayrıntıları
+// Olay ayrıntı panelini oluşturma
 
 function createEventDetails(event) {
 
-    const details = document.createElement("details");
+    const panel = document.createElement("div");
 
-    details.className = "event-details";
-    details.dataset.eventId = event.event_id;
+    panel.className = "event-detail-panel";
 
-    const summary = document.createElement("summary");
+    // Genel olay bilgileri
 
-    summary.textContent = "Ayrıntılar";
+    const meta = document.createElement("div");
 
-    details.appendChild(summary);
+    meta.className = "event-meta";
+
+    panel.appendChild(meta);
 
     addDetail(
-        details,
+        meta,
         "Olay ID",
         event.event_id
     );
 
     addDetail(
-        details,
+        meta,
+        "Cihaz",
+        event.device_id
+    );
+
+    addDetail(
+        meta,
         "Gözlem zamanı",
         formatDate(event.observed_at)
     );
 
     addDetail(
-        details,
+        meta,
         "Sunucu kayıt zamanı",
         formatDate(event.received_at)
+    );
+
+    addDetail(
+        meta,
+        "Genel gerekçe",
+        getEventReason(event)
     );
 
     const tags = Array.isArray(event.rfid_tags)
@@ -299,25 +377,36 @@ function createEventDetails(event) {
         : [];
 
     addDetail(
-        details,
+        meta,
         "Etiket sayısı",
         tags.length
     );
 
-    const results = Array.isArray(event.results)
-        ? event.results
-        : [];
+    // Tam RFID kodlarını gösterme
+
+    tags.forEach((tag, index) => {
+
+        addDetail(
+            meta,
+            "Okunan EPC " + (index + 1),
+            tag
+        );
+    });
+
+    const results = getResults(event);
+
+    // Etiket sonucu bulunmayan olaylar
 
     if (results.length === 0) {
 
         addDetail(
-            details,
+            meta,
             "Etiket sonucu",
             "Ayrıntılı sonuç bulunmuyor."
         );
-
-        return details;
     }
+
+    // Her RFID etiketi için ayrı kart
 
     results.forEach((result, index) => {
 
@@ -327,7 +416,8 @@ function createEventDetails(event) {
 
         const title = document.createElement("strong");
 
-        title.textContent = "Etiket " + (index + 1);
+        title.textContent =
+            "Etiket " + (index + 1);
 
         item.appendChild(title);
 
@@ -335,6 +425,12 @@ function createEventDetails(event) {
             item,
             "EPC",
             result?.rfid_epc
+        );
+
+        addDetail(
+            item,
+            "Kopya ID",
+            result?.copy_id
         );
 
         addDetail(
@@ -357,25 +453,52 @@ function createEventDetails(event) {
             result?.reason
         );
 
-        // Etiket ayrıntılarını ekrana ekle
-
-        details.appendChild(item);
+        panel.appendChild(item);
     });
 
-    return details;
+    return panel;
 }
 
-// RFID olaylarını tabloya yazdırma
+// Hücre içinde ana ve ikincil bilgi oluşturma
+
+function addLine(cell, value, className) {
+
+    const line = document.createElement("span");
+
+    line.className = className;
+
+    line.textContent = value ?? "—";
+
+    cell.appendChild(line);
+
+    return line;
+}
+
+// RFID olaylarını yeni tabloya yazdırma
 
 function renderEvents(events) {
 
-    // Açık ayrıntıları yenileme sırasında koru
+    // Açık ayrıntıların durumunu koru
 
     const opened = new Set(
+
         Array.from(
-            eventList.querySelectorAll("details[open]")
-        ).map(item => item.dataset.eventId)
+
+            eventList.querySelectorAll(
+                '.event-toggle[aria-expanded="true"]'
+            )
+
+        ).map(button => button.dataset.eventId)
     );
+
+    // Klavye odağını koru
+
+    const focusedId =
+        document.activeElement?.classList.contains("event-toggle")
+
+            ? document.activeElement.dataset.eventId
+
+            : null;
 
     eventList.replaceChildren();
 
@@ -387,9 +510,10 @@ function renderEvents(events) {
     if (events.length === 0) {
 
         const row = eventList.insertRow();
+
         const cell = row.insertCell();
 
-        cell.colSpan = 7;
+        cell.colSpan = 4;
 
         cell.textContent =
             "Filtrelere uygun RFID olayı bulunamadı.";
@@ -397,7 +521,7 @@ function renderEvents(events) {
         return;
     }
 
-    events.forEach(event => {
+    events.forEach((event, index) => {
 
         const row = eventList.insertRow();
 
@@ -405,76 +529,174 @@ function renderEvents(events) {
             ? event.rfid_tags
             : [];
 
-        const results = Array.isArray(event.results)
-            ? event.results
-            : [];
+        const results = getResults(event);
 
         const books = results
-            .map(result => result?.book_title)
+
+            .map(result =>
+
+                result?.book_title ??
+
+                (result?.decision === "REVIEW"
+                    ? "Tanımsız etiket"
+                    : null)
+            )
+
             .filter(Boolean)
+
             .join(", ");
 
-        // Tarih
+        // ============================
+        // 1. Tarih ve cihaz bilgisi
+        // ============================
 
-        addCell(
-            row,
-            formatDate(event.observed_at)
+        const dateCell = row.insertCell();
+
+        addLine(
+            dateCell,
+            formatDate(event.observed_at),
+            "event-main"
         );
 
-        // Cihaz
-
-        addCell(row, event.device_id);
-
-        // RFID EPC
-
-        const epcCell = addCell(
-            row,
-            tags.join("\n") || "—"
+        addLine(
+            dateCell,
+            event.device_id,
+            "event-sub"
         );
 
-        epcCell.className = "epc-cell";
+        // ============================
+        // 2. Kitap ve etiket sayısı
+        // ============================
 
-        // Kitap adı
+        const bookCell = row.insertCell();
 
-        addCell(
-            row,
+        addLine(
+
+            bookCell,
+
             books ||
             (event.decision === "REVIEW"
+
                 ? "Tanımsız etiket"
-                : "—")
+
+                : "Kitap bilgisi alınamadı"),
+
+            "event-main"
         );
 
-        // Karar
+        addLine(
+            bookCell,
+            tags.length + " RFID etiketi",
+            "event-sub"
+        );
 
-        const decisionCell = addCell(
-            row,
+        // ============================
+        // 3. Karar ve gerekçe
+        // ============================
+
+        const decisionCell = row.insertCell();
+
+        addLine(
+
+            decisionCell,
+
             decisions[event.decision] ??
-            event.decision
+            event.decision,
+
+            "event-main " +
+            (
+                decisionClasses[event.decision] ??
+                "status-neutral"
+            )
         );
 
-        decisionCell.className =
-            decisionClasses[event.decision] ??
-            "status-neutral";
-
-        // Gerekçe
-
-        addCell(
-            row,
-            reasons[event.reason] ??
-            event.reason
+        addLine(
+            decisionCell,
+            getEventReason(event),
+            "event-sub"
         );
 
-        // Olay ayrıntıları
+        // ============================
+        // 4. Ayrıntı butonu
+        // ============================
 
         const detailCell = row.insertCell();
 
-        const details = createEventDetails(event);
+        const button = document.createElement("button");
 
-        details.open = opened.has(
-            String(event.event_id)
+        button.type = "button";
+
+        button.className =
+            "btn-secondary event-toggle";
+
+        button.dataset.eventId =
+            String(event.event_id);
+
+        detailCell.appendChild(button);
+
+        // Olayın altında yeni ayrıntı satırı oluştur
+
+        const detailRow = eventList.insertRow();
+
+        detailRow.className =
+            "event-detail-row";
+
+        detailRow.id =
+            "event-detail-" + index;
+
+        const panelCell = detailRow.insertCell();
+
+        panelCell.colSpan = 4;
+
+        panelCell.appendChild(
+            createEventDetails(event)
         );
 
-        detailCell.appendChild(details);
+        button.setAttribute(
+            "aria-controls",
+            detailRow.id
+        );
+
+        button.setAttribute(
+            "aria-label",
+            "Olay ayrıntıları: " + event.event_id
+        );
+
+        // Ayrıntı panelini açma ve kapatma
+
+        function setOpen(isOpen) {
+
+            detailRow.hidden = !isOpen;
+
+            button.setAttribute(
+                "aria-expanded",
+                String(isOpen)
+            );
+
+            button.textContent = isOpen
+                ? "Kapat"
+                : "Detay";
+        }
+
+        // Önceden açık olan ayrıntıları koru
+
+        setOpen(
+            opened.has(button.dataset.eventId)
+        );
+
+        button.addEventListener("click", () => {
+
+            setOpen(detailRow.hidden);
+        });
+
+        // Otomatik güncellemede klavye odağını koru
+
+        if (focusedId === button.dataset.eventId) {
+
+            button.focus({
+                preventScroll: true
+            });
+        }
     });
 }
 
@@ -482,9 +704,8 @@ function renderEvents(events) {
 
 async function loadEvents() {
 
-    // Çakışan istekleri engelle
-
     if (busy) {
+
         return;
     }
 
@@ -493,24 +714,28 @@ async function loadEvents() {
     busy = true;
 
     filterButton.disabled = true;
+
     clearButton.disabled = true;
 
     try {
 
-        const events =
-            await listEvents(activeFilters);
+        const events = await listEvents(activeFilters);
 
         if (!Array.isArray(events)) {
-            throw new Error("Geçersiz olay listesi.");
+
+            throw new Error(
+                "Geçersiz olay listesi."
+            );
         }
 
-        // Veri değişmemişse tabloyu tekrar oluşturma
+        // Veri değişmemişse tabloyu yeniden oluşturma
 
         const signature = JSON.stringify(events);
 
         if (signature !== lastSignature) {
 
             renderStatistics(events);
+
             renderEvents(events);
 
             lastSignature = signature;
@@ -523,22 +748,26 @@ async function loadEvents() {
         pageStatus.className = "status-success";
 
         pageStatus.textContent = USE_MOCK
+
             ? "Geliştirme modu — Örnek RFID olayları"
+
             : "Olaylar güncellendi.";
 
         updateTime.textContent =
+
             "Son başarılı güncelleme: " +
-            new Date().toLocaleString("tr-TR", {
-                hour12: false
-            });
+
+            formatDate(new Date());
 
     } catch (error) {
 
         pageStatus.className = "status-danger";
 
         pageStatus.textContent = hasData
-            ? "Bağlantı hatası — Gösterilen veriler eski. " +
+
+            ? "Veri alınamadı — Gösterilen bilgiler eski olabilir. " +
               error.message
+
             : "RFID olayları alınamadı: " +
               error.message;
 
@@ -551,10 +780,13 @@ async function loadEvents() {
             eventList.replaceChildren();
 
             const row = eventList.insertRow();
+
             const cell = row.insertCell();
 
-            cell.colSpan = 7;
-            cell.textContent = "Veri alınamadı.";
+            cell.colSpan = 4;
+
+            cell.textContent =
+                "Veri alınamadı.";
         }
 
         console.error(error);
@@ -564,11 +796,15 @@ async function loadEvents() {
         busy = false;
 
         filterButton.disabled = false;
+
         clearButton.disabled = false;
 
-        // Önceki istekten sonra 5 saniye bekle
+        // Önceki istek tamamlandıktan sonra 5 saniye bekle
 
-        timer = setTimeout(loadEvents, 5000);
+        timer = setTimeout(
+            loadEvents,
+            5000
+        );
     }
 }
 
@@ -579,10 +815,12 @@ filterForm.addEventListener("submit", event => {
     event.preventDefault();
 
     if (busy) {
+
         return;
     }
 
     filterMessage.textContent = "";
+
     filterMessage.className = "";
 
     try {
@@ -600,21 +838,15 @@ filterForm.addEventListener("submit", event => {
             );
         }
 
-        // API filtrelerini oluştur
-
         activeFilters = {
 
             limit: 50,
 
             decision: decisionInput.value,
 
-            from: from
-                ? from.toISOString()
-                : "",
+            from: toApiDate(from),
 
-            to: to
-                ? to.toISOString()
-                : ""
+            to: toApiDate(to)
         };
 
         loadEvents();
@@ -632,12 +864,14 @@ filterForm.addEventListener("submit", event => {
 clearButton.addEventListener("click", () => {
 
     if (busy) {
+
         return;
     }
 
     filterForm.reset();
 
     filterMessage.textContent = "";
+
     filterMessage.className = "";
 
     activeFilters = {
@@ -647,7 +881,7 @@ clearButton.addEventListener("click", () => {
     loadEvents();
 });
 
-// Tarih seçeneklerini hazırla
+// Tarih seçimlerini hazırla
 
 initializeDateFilters();
 

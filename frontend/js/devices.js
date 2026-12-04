@@ -76,15 +76,21 @@ function createDetail(label, value) {
     return row;
 }
 
-// Okuyucu modunu gösterme
+// Okuyucu modunu API sözleşmesine uygun gösterme
 
 function formatReaderMode(mode) {
 
-    if (mode === "mock") {
+    if (mode === "MOCK") {
+
         return "Mock — Test modu";
     }
 
-    return mode ?? "Bilinmiyor";
+    if (mode === "REAL") {
+
+        return "Real — Gerçek okuyucu modu";
+    }
+
+    return "Bilinmeyen okuyucu modu";
 }
 
 // Cihaz kartlarını oluşturma
@@ -125,7 +131,7 @@ function renderDevices(devices) {
 
         identity.append(title, name);
 
-        // Bağlantı durumu
+        // Bağlantı durumu sunucudan alınır
 
         const status = document.createElement("span");
 
@@ -160,7 +166,7 @@ function renderDevices(devices) {
             )
         );
 
-        // Ortak tarih fonksiyonunu kullanma
+        // Son bağlantı tarihi
 
         card.appendChild(
             createDetail(
@@ -185,7 +191,10 @@ async function loadDevices() {
         const devices = await listDevices();
 
         if (!Array.isArray(devices)) {
-            throw new Error("Geçersiz cihaz listesi.");
+
+            throw new Error(
+                "Geçersiz cihaz listesi."
+            );
         }
 
         renderStatistics(devices);
@@ -201,7 +210,7 @@ async function loadDevices() {
             ? "Geliştirme modu — Örnek cihaz verileri"
             : "Cihaz bilgileri güncellendi.";
 
-        // Son güncelleme zamanını ortak fonksiyonla göster
+        // Son başarılı API sorgusunun zamanı
 
         updateTime.textContent =
             "Son başarılı güncelleme: " +

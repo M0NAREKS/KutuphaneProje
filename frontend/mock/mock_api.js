@@ -1,43 +1,11 @@
 
-// Tarayıcıda örnek verilerin saklanacağı anahtar
+// SmartLibrary — geliştirme amaçlı örnek API
 
 const STORAGE_KEY = "smart_library_mock_v1";
 
-// Başlangıç kitap kayıtları
+// Başlangıç verileri
 
 const initialData = {
-
-    members: [
-        {
-            id: 1,
-            full_name: "Test Öğrenci",
-            card_uid: "MEM0001",
-            is_active: true
-        },
-        {
-            id: 2,
-            full_name: "Test Öğrenci 2",
-            card_uid: "MEM0002",
-            is_active: true
-        },
-        {
-            id: 3,
-            full_name: "Pasif Üye",
-            card_uid: "MEM0003",
-            is_active: false
-        }
-    ],
-
-    loans: [
-        {
-            id: 1,
-            member_id: 1,
-            copy_id: 1,
-            borrowed_at: "2026-12-01T15:00:00Z",
-            due_at: "2026-12-15T15:00:00Z",
-            returned_at: null
-        }
-    ],
 
     books: [
         {
@@ -71,166 +39,191 @@ const initialData = {
             id: 1,
             book_id: 1,
             barcode: "BK0001",
-            rfid_epc: "E20000000000000000000001",
-            is_borrowed: true
+            rfid_epc: "E20000000000000000000001"
         },
         {
             id: 2,
             book_id: 2,
             barcode: "BK0002",
-            rfid_epc: "E20000000000000000000002",
-            is_borrowed: false
+            rfid_epc: "E20000000000000000000002"
         },
         {
             id: 3,
             book_id: 3,
             barcode: "BK0003",
-            rfid_epc: "E20000000000000000000003",
-            is_borrowed: false
+            rfid_epc: "E20000000000000000000003"
         },
         {
             id: 4,
             book_id: 4,
             barcode: "BK0004",
-            rfid_epc: "E20000000000000000000004",
-            is_borrowed: false
+            rfid_epc: "E20000000000000000000004"
+        }
+    ],
+
+    members: [
+        {
+            id: 1,
+            full_name: "Test Öğrenci",
+            card_uid: "MEM0001",
+            is_active: true
+        },
+        {
+            id: 2,
+            full_name: "Test Öğrenci 2",
+            card_uid: "MEM0002",
+            is_active: true
+        },
+        {
+            id: 3,
+            full_name: "Pasif Üye",
+            card_uid: "MEM0003",
+            is_active: false
+        }
+    ],
+
+    loans: [
+        {
+            id: 1,
+            member_id: 1,
+            copy_id: 1,
+            borrowed_at: "2026-12-01T15:00:00Z",
+            due_at: "2026-12-15T15:00:00Z",
+            returned_at: null
         }
     ]
 };
 
-// Örnek cihaz bilgileri
+// Tarihler UTC ve saniye hassasiyetinde
+
+function utcDate(date = new Date()) {
+    return date.toISOString()
+        .replace(/\.\d{3}Z$/, "Z");
+}
+
+// Temsili cihaz — gerçek heartbeat bağlantısı değildir
 
 const devices = [
     {
         id: "GATE_01",
         name: "Kütüphane Kapısı",
-        reader_mode: "mock",
-        last_seen_at: new Date().toISOString(),
+        reader_mode: "MOCK",
+        last_seen_at: utcDate(),
         is_online: true
     }
 ];
 
-// Örnek RFID olayları
+// Örnek RFID etiket sonuçları
 
+const allowedTag = {
+    rfid_epc: "E20000000000000000000001",
+    copy_id: 1,
+    book_title: "Suç ve Ceza",
+    decision: "ALLOW",
+    reason: "ACTIVE_LOAN"
+};
 
-// Örnek RFID kontrol olayları
+const deniedTag = {
+    rfid_epc: "E20000000000000000000002",
+    copy_id: 2,
+    book_title: "1984",
+    decision: "DENY",
+    reason: "NOT_BORROWED"
+};
+
+const unknownTag = {
+    rfid_epc: "E20000000000000000009999",
+    copy_id: null,
+    book_title: null,
+    decision: "REVIEW",
+    reason: "UNKNOWN_TAG"
+};
+
+// Örnek geçmiş olay oluşturma
+
+function sampleEvent(
+    id,
+    minute,
+    decision,
+    results,
+    reason = null,
+    tags = null
+) {
+
+    return {
+        event_id:
+            `550e8400-e29b-41d4-a716-${String(id).padStart(12, "0")}`,
+
+        device_id: "GATE_01",
+
+        rfid_tags:
+            tags ?? results.map(result => result.rfid_epc),
+
+        decision,
+        reason,
+        results,
+
+        observed_at:
+            `2026-12-01T15:${minute}:00Z`,
+
+        received_at:
+            `2026-12-01T15:${minute}:01Z`
+    };
+}
+
+// Geçmiş olaylar güncel ödünç durumundan bağımsızdır
 
 const events = [
 
-    {
-        event_id: "EVENT_05",
-        device_id: "GATE_01",
-        rfid_tags: [
-            "E20000000000000000000001",
-            "E20000000000000000000002"
-        ],
-        decision: "DENY",
-        reason: "NOT_BORROWED",
-        results: [
-            {
-                rfid_epc: "E20000000000000000000001",
-                book_title: "Suç ve Ceza",
-                decision: "ALLOW",
-                reason: "ACTIVE_LOAN"
-            },
-            {
-                rfid_epc: "E20000000000000000000002",
-                book_title: "1984",
-                decision: "DENY",
-                reason: "NOT_BORROWED"
-            }
-        ],
-        observed_at: "2026-12-01T15:40:00Z",
-        received_at: "2026-12-01T15:40:01Z"
-    },
+    sampleEvent(
+        5, 40, "DENY",
+        [allowedTag, deniedTag]
+    ),
 
-    {
-        event_id: "EVENT_04",
-        device_id: "GATE_01",
-        rfid_tags: ["E20000000000000000000003"],
-        decision: "ERROR",
-        reason: "API_UNAVAILABLE",
-        results: [],
-        observed_at: "2026-12-01T15:38:00Z",
-        received_at: "2026-12-01T15:38:01Z"
-    },
+    sampleEvent(
+        4, 38, "ERROR",
+        [],
+        "API_UNAVAILABLE",
+        ["E20000000000000000000003"]
+    ),
 
-    {
-        event_id: "EVENT_03",
-        device_id: "GATE_01",
-        rfid_tags: ["E20000000000000000009999"],
-        decision: "REVIEW",
-        reason: "UNKNOWN_TAG",
-        results: [
-            {
-                rfid_epc: "E20000000000000000009999",
-                book_title: null,
-                decision: "REVIEW",
-                reason: "UNKNOWN_TAG"
-            }
-        ],
-        observed_at: "2026-12-01T15:36:00Z",
-        received_at: "2026-12-01T15:36:01Z"
-    },
+    sampleEvent(
+        3, 36, "REVIEW",
+        [unknownTag]
+    ),
 
-    {
-        event_id: "EVENT_02",
-        device_id: "GATE_01",
-        rfid_tags: ["E20000000000000000000002"],
-        decision: "DENY",
-        reason: "NOT_BORROWED",
-        results: [
-            {
-                rfid_epc: "E20000000000000000000002",
-                book_title: "1984",
-                decision: "DENY",
-                reason: "NOT_BORROWED"
-            }
-        ],
-        observed_at: "2026-12-01T15:32:00Z",
-        received_at: "2026-12-01T15:32:01Z"
-    },
+    sampleEvent(
+        2, 32, "DENY",
+        [deniedTag]
+    ),
 
-    {
-        event_id: "EVENT_01",
-        device_id: "GATE_01",
-        rfid_tags: ["E20000000000000000000001"],
-        decision: "ALLOW",
-        reason: "ACTIVE_LOAN",
-        results: [
-            {
-                rfid_epc: "E20000000000000000000001",
-                book_title: "Suç ve Ceza",
-                decision: "ALLOW",
-                reason: "ACTIVE_LOAN"
-            }
-        ],
-        observed_at: "2026-12-01T15:30:00Z",
-        received_at: "2026-12-01T15:30:01Z"
-    }
-
+    sampleEvent(
+        1, 30, "ALLOW",
+        [allowedTag]
+    )
 ];
 
-// Kaydedilmiş verileri okuma
+// Mevcut tarayıcı kayıtlarını koru
 
 function loadData() {
 
     const saved = localStorage.getItem(STORAGE_KEY);
 
-    if (saved) {
+    const data = {
+        ...structuredClone(initialData),
+        ...(saved ? JSON.parse(saved) : {})
+    };
 
-        const data = JSON.parse(saved);
+    // Eski kayıtlardaki saklanmış ödünç durumunu kaldır
 
-        return {
-            ...structuredClone(initialData),
-            ...data
-        };
-    }
+    data.copies = data.copies.map(
+        ({ is_borrowed, ...copy }) => copy
+    );
 
-    return structuredClone(initialData);
+    return data;
 }
 
-// Verileri tarayıcıya kaydetme
+// Verileri kaydetme
 
 function saveData(data) {
 
@@ -240,7 +233,7 @@ function saveData(data) {
     );
 }
 
-// Yeni benzersiz ID oluşturma
+// Yeni benzersiz kimlik oluşturma
 
 function nextId(items) {
 
@@ -250,53 +243,326 @@ function nextId(items) {
     ) + 1;
 }
 
+// API hata nesnesi oluşturma
+
+function apiError(status, message) {
+
+    const error = new Error(message);
+
+    error.name = "ApiError";
+    error.status = status;
+    error.detail = message;
+
+    throw error;
+}
+
+// Zorunlu metin alanlarını doğrulama
+
+function requiredText(value, label) {
+
+    if (
+        typeof value !== "string" ||
+        !value.trim()
+    ) {
+
+        apiError(
+            422,
+            `${label} boş bırakılamaz ve metin olmalıdır.`
+        );
+    }
+
+    return value.trim();
+}
+
+// ISBN doğrulama
+
+function optionalIsbn(value) {
+
+    if (value == null) {
+        return null;
+    }
+
+    if (typeof value !== "string") {
+        apiError(422, "ISBN metin olmalıdır.");
+    }
+
+    return value.trim() || null;
+}
+
+// Boolean doğrulama
+
+function requiredBoolean(value) {
+
+    if (typeof value !== "boolean") {
+
+        apiError(
+            422,
+            "Geçersiz üyelik durumu."
+        );
+    }
+
+    return value;
+}
+
+// Kimlik doğrulama
+
+function requiredId(value) {
+
+    if (!Number.isInteger(value)) {
+
+        apiError(
+            422,
+            "Kimlik tam sayı olmalıdır."
+        );
+    }
+
+    return value;
+}
+
+// Kimlik üzerinden kayıt bulma
+
+function findRecord(items, id, message) {
+
+    requiredId(id);
+
+    const record = items.find(
+        item => item.id === id
+    );
+
+    if (!record) {
+        apiError(404, message);
+    }
+
+    return record;
+}
+
+// Aktif ödünç kaydını bulma
+
+function activeLoan(data, copyId) {
+
+    return data.loans.find(
+        loan =>
+            loan.copy_id === copyId &&
+            loan.returned_at === null
+    );
+}
+
 // Kitap ve kopya bilgilerini birleştirme
 
-function expandCopy(copy, books) {
+function expandCopy(copy, data) {
 
-    const book = books.find(
+    const book = data.books.find(
         item => item.id === copy.book_id
     );
 
     return {
         ...copy,
+
         title: book.title,
         author: book.author,
-        isbn: book.isbn
+        isbn: book.isbn,
+
+        is_borrowed: Boolean(
+            activeLoan(data, copy.id)
+        )
     };
 }
 
-// Örnek API hata cevabı
+// Tarih parametresini doğrulama
 
-function apiError(status, message) {
+function readTimestamp(value) {
 
-    const error = new Error(message);
-    error.status = status;
+    if (value === null) {
+        return null;
+    }
 
-    throw error;
+    const time = Date.parse(value);
+
+    const pattern =
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/i;
+
+    if (
+        !pattern.test(value) ||
+        !Number.isFinite(time)
+    ) {
+
+        apiError(
+            422,
+            "Tarih, saat dilimi içeren ISO 8601 biçiminde olmalıdır."
+        );
+    }
+
+    return time;
 }
 
-// Mock API istekleri
+// RFID olaylarını filtreleme
 
-export async function mockRequest(path, options = {}) {
+function listMockEvents(params) {
+
+    const limit = Number(
+        params.get("limit") ?? 50
+    );
+
+    const decision = params.get("decision");
+
+    if (
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 100
+    ) {
+
+        apiError(
+            422,
+            "Kayıt sınırı 1–100 arasında olmalıdır."
+        );
+    }
+
+    const validDecisions = [
+        "ALLOW",
+        "DENY",
+        "REVIEW",
+        "ERROR"
+    ];
+
+    if (
+        decision !== null &&
+        !validDecisions.includes(decision)
+    ) {
+
+        apiError(
+            422,
+            "Geçersiz karar filtresi."
+        );
+    }
+
+    const from = readTimestamp(
+        params.get("from")
+    );
+
+    const to = readTimestamp(
+        params.get("to")
+    );
+
+    if (
+        from !== null &&
+        to !== null &&
+        from > to
+    ) {
+
+        apiError(
+            422,
+            "Geçersiz tarih aralığı."
+        );
+    }
+
+    const filtered = events.filter(event => {
+
+        const time = Date.parse(
+            event.observed_at
+        );
+
+        return (
+            (decision === null ||
+             event.decision === decision) &&
+
+            (from === null ||
+             time >= from) &&
+
+            (to === null ||
+             time <= to)
+        );
+    });
+
+    // En yeni olay önce
+
+    filtered.sort(
+        (a, b) =>
+            Date.parse(b.observed_at) -
+            Date.parse(a.observed_at) ||
+
+            Date.parse(b.received_at) -
+            Date.parse(a.received_at)
+    );
+
+    return structuredClone(
+        filtered.slice(0, limit)
+    );
+}
+
+// ======================================
+// ORTAK MOCK API İSTEK NOKTASI
+// ======================================
+
+export async function mockRequest(
+    path,
+    options = {}
+) {
 
     const data = loadData();
 
     const method = options.method || "GET";
 
-    const body = options.body
-        ? JSON.parse(options.body)
-        : {};
+    const url = new URL(
+        path,
+        "http://localhost"
+    );
 
-    // Ana panel
+    const route = url.pathname;
 
-    if (path === "/dashboard" && method === "GET") {
+    let body;
+
+    try {
+
+        body = options.body === undefined
+            ? {}
+            : JSON.parse(options.body);
+
+    } catch {
+
+        apiError(422, "Geçersiz JSON.");
+    }
+
+    if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body)
+    ) {
+
+        apiError(
+            422,
+            "Geçersiz istek gövdesi."
+        );
+    }
+
+    // ======================================
+    // SUNUCU DURUMU
+    // ======================================
+
+    if (
+        method === "GET" &&
+        route === "/health"
+    ) {
 
         return {
+            status: "ok"
+        };
+    }
+
+    // ======================================
+    // ANA PANEL
+    // ======================================
+
+    if (
+        method === "GET" &&
+        route === "/dashboard"
+    ) {
+
+        return {
+
             total_copies: data.copies.length,
 
-            active_loans: data.copies.filter(
-                copy => copy.is_borrowed
+            active_loans: data.loans.filter(
+                loan => loan.returned_at === null
             ).length,
 
             active_members: data.members.filter(
@@ -315,140 +581,80 @@ export async function mockRequest(path, options = {}) {
         };
     }
 
-    // Cihaz listesi
-
-    if (path === "/devices" && method === "GET") {
-        return devices;
-    }
-
-    // RFID olayları
-
-    
-// RFID olaylarını filtreleme
-
-if (
-    (path === "/gate/events" ||
-     path.startsWith("/gate/events?")) &&
-    method === "GET"
-) {
-
-    const url = new URL(
-        path,
-        "http://localhost"
-    );
-
-    const params = url.searchParams;
-
-    const decision = params.get("decision");
-    const from = params.get("from");
-    const to = params.get("to");
-
-    const limit = Number(
-        params.get("limit") ?? 50
-    );
+    // ======================================
+    // CİHAZ YÖNETİMİ
+    // ======================================
 
     if (
-        !Number.isInteger(limit) ||
-        limit < 1 ||
-        limit > 100
+        method === "GET" &&
+        route === "/devices"
     ) {
-        apiError(422, "Geçersiz kayıt sınırı.");
+
+        return structuredClone(devices);
     }
 
-    const fromTime = from ? Date.parse(from) : null;
-    const toTime = to ? Date.parse(to) : null;
+    // ======================================
+    // RFID OLAY GEÇMİŞİ
+    // ======================================
 
     if (
-        (from && !Number.isFinite(fromTime)) ||
-        (to && !Number.isFinite(toTime))
+        method === "GET" &&
+        route === "/gate/events"
     ) {
-        apiError(422, "Geçersiz tarih.");
-    }
 
-    if (
-        fromTime !== null &&
-        toTime !== null &&
-        fromTime > toTime
-    ) {
-        apiError(422, "Geçersiz tarih aralığı.");
-    }
-
-    let filtered = [...events];
-
-    // Karar filtresi
-
-    if (decision) {
-
-        filtered = filtered.filter(
-            event => event.decision === decision
+        return listMockEvents(
+            url.searchParams
         );
     }
 
-    // Başlangıç tarihi
-
-    if (fromTime !== null) {
-
-        filtered = filtered.filter(
-            event =>
-                Date.parse(event.observed_at) >= fromTime
-        );
-    }
-
-    // Bitiş tarihi
-
-    if (toTime !== null) {
-
-        filtered = filtered.filter(
-            event =>
-                Date.parse(event.observed_at) <= toTime
-        );
-    }
-
-    // En yeni olay önce
-
-    filtered.sort(
-        (a, b) =>
-            Date.parse(b.observed_at) -
-            Date.parse(a.observed_at)
-    );
-
-    // İstenen sayıda kayıt döndür
-
-    return filtered.slice(0, limit);
-}
-
+    // ======================================
+    // KİTAP YÖNETİMİ
+    // ======================================
 
     // Kitap listesi
 
-    if (path === "/books" && method === "GET") {
+    if (
+        method === "GET" &&
+        route === "/books"
+    ) {
+
         return data.books;
     }
 
     // Fiziksel kopya listesi
 
-    if (path === "/copies" && method === "GET") {
+    if (
+        method === "GET" &&
+        route === "/copies"
+    ) {
 
         return data.copies.map(
-            copy => expandCopy(copy, data.books)
+            copy => expandCopy(copy, data)
         );
     }
 
     // Yeni kitap oluşturma
 
-    if (path === "/books" && method === "POST") {
-
-        const title = (body.title || "").trim();
-        const author = (body.author || "").trim();
-
-        if (!title || !author) {
-            apiError(422, "Kitap adı ve yazar zorunludur.");
-        }
+    if (
+        method === "POST" &&
+        route === "/books"
+    ) {
 
         const book = {
+
             id: nextId(data.books),
-            title: title,
-            author: author,
-            isbn: body.isbn?.trim() || null
+
+            title: requiredText(
+                body.title,
+                "Kitap adı"
+            ),
+
+            author: requiredText(
+                body.author,
+                "Yazar"
+            ),
+
+            isbn: optionalIsbn(body.isbn)
         };
 
         data.books.push(book);
@@ -458,74 +664,40 @@ if (
         return book;
     }
 
-    // Fiziksel kopya oluşturma
-
-    if (path === "/copies" && method === "POST") {
-
-        const book = data.books.find(
-            item => item.id === body.book_id
-        );
-
-        if (!book) {
-            apiError(404, "Kitap bulunamadı.");
-        }
-
-        const barcode = (body.barcode || "").trim();
-
-        if (!barcode) {
-            apiError(422, "Barkod boş bırakılamaz.");
-        }
-
-        const duplicate = data.copies.some(
-            copy => copy.barcode === barcode
-        );
-
-        if (duplicate) {
-            apiError(409, "Bu barkod zaten kayıtlı.");
-        }
-
-        const copy = {
-            id: nextId(data.copies),
-            book_id: book.id,
-            barcode: barcode,
-            rfid_epc: null,
-            is_borrowed: false
-        };
-
-        data.copies.push(copy);
-
-        saveData(data);
-
-        return expandCopy(copy, data.books);
-    }
-
     // Kitap bilgilerini güncelleme
 
-    if (path.startsWith("/books/") &&
-        method === "PATCH") {
+    if (
+        method === "PATCH" &&
+        /^\/books\/\d+$/.test(route)
+    ) {
 
-        const id = Number(path.split("/")[2]);
-
-        const book = data.books.find(
-            item => item.id === id
+        const book = findRecord(
+            data.books,
+            Number(route.split("/")[2]),
+            "Kitap bulunamadı."
         );
 
-        if (!book) {
-            apiError(404, "Kitap bulunamadı.");
+        if ("title" in body) {
+
+            book.title = requiredText(
+                body.title,
+                "Kitap adı"
+            );
         }
 
-        const title = (body.title ?? book.title).trim();
-        const author = (body.author ?? book.author).trim();
+        if ("author" in body) {
 
-        if (!title || !author) {
-            apiError(422, "Kitap adı ve yazar zorunludur.");
+            book.author = requiredText(
+                body.author,
+                "Yazar"
+            );
         }
-
-        book.title = title;
-        book.author = author;
 
         if ("isbn" in body) {
-            book.isbn = body.isbn?.trim() || null;
+
+            book.isbn = optionalIsbn(
+                body.isbn
+            );
         }
 
         saveData(data);
@@ -533,27 +705,115 @@ if (
         return book;
     }
 
+    // Fiziksel kopya oluşturma
+
+    if (
+        method === "POST" &&
+        route === "/copies"
+    ) {
+
+        const barcode = requiredText(
+            body.barcode,
+            "Barkod"
+        );
+
+        const book = findRecord(
+            data.books,
+            body.book_id,
+            "Kitap bulunamadı."
+        );
+
+        if (
+            data.copies.some(
+                copy => copy.barcode === barcode
+            )
+        ) {
+
+            apiError(
+                409,
+                "Bu barkod zaten kayıtlı."
+            );
+        }
+
+        const copy = {
+            id: nextId(data.copies),
+            book_id: book.id,
+            barcode,
+            rfid_epc: null
+        };
+
+        data.copies.push(copy);
+
+        saveData(data);
+
+        return expandCopy(copy, data);
+    }
+
+    // Barkod ile kopya sorgulama
+
+    if (
+        method === "GET" &&
+        route.startsWith("/copies/by-barcode/")
+    ) {
+
+        const barcode = decodeURIComponent(
+            route.slice(
+                "/copies/by-barcode/".length
+            )
+        ).trim();
+
+        const copy = data.copies.find(
+            item => item.barcode === barcode
+        );
+
+        if (!copy) {
+
+            apiError(
+                404,
+                "Kitap bulunamadı."
+            );
+        }
+
+        return expandCopy(copy, data);
+    }
+
+    // ======================================
+    // ÜYE YÖNETİMİ
+    // ======================================
+
     // Üye listesi
 
-    if (path === "/members" && method === "GET") {
+    if (
+        method === "GET" &&
+        route === "/members"
+    ) {
+
         return data.members;
     }
 
     // Kart koduyla üye sorgulama
 
-    if (path.startsWith("/members/by-card/") &&
-        method === "GET") {
+    if (
+        method === "GET" &&
+        route.startsWith("/members/by-card/")
+    ) {
 
         const uid = decodeURIComponent(
-            path.split("/")[3]
-        );
+            route.slice(
+                "/members/by-card/".length
+            )
+        ).trim();
 
         const member = data.members.find(
             item => item.card_uid === uid
         );
 
         if (!member) {
-            apiError(404, "Üye bulunamadı.");
+
+            apiError(
+                404,
+                "Üye bulunamadı."
+            );
         }
 
         return member;
@@ -561,30 +821,42 @@ if (
 
     // Yeni üye oluşturma
 
-    if (path === "/members" && method === "POST") {
+    if (
+        method === "POST" &&
+        route === "/members"
+    ) {
 
-        const fullName = (body.full_name || "").trim();
-        const cardUid = (body.card_uid || "").trim();
+        const fullName = requiredText(
+            body.full_name,
+            "Ad soyad"
+        );
 
-        if (!fullName || !cardUid) {
-            apiError(422, "Ad soyad ve kart kodu zorunludur.");
-        }
+        const cardUid = requiredText(
+            body.card_uid,
+            "Kart kodu"
+        );
 
-        if (data.members.some(
-            member => member.card_uid === cardUid
-        )) {
-            apiError(409, "Bu kart kodu zaten kayıtlı.");
-        }
+        const isActive = requiredBoolean(
+            body.is_active
+        );
 
-        if (typeof body.is_active !== "boolean") {
-            apiError(422, "Geçersiz üyelik durumu.");
+        if (
+            data.members.some(
+                member => member.card_uid === cardUid
+            )
+        ) {
+
+            apiError(
+                409,
+                "Bu kart kodu zaten kayıtlı."
+            );
         }
 
         const member = {
             id: nextId(data.members),
             full_name: fullName,
             card_uid: cardUid,
-            is_active: body.is_active
+            is_active: isActive
         };
 
         data.members.push(member);
@@ -596,57 +868,71 @@ if (
 
     // Üye bilgilerini güncelleme
 
-    if (path.startsWith("/members/") &&
-        method === "PATCH") {
+    if (
+        method === "PATCH" &&
+        /^\/members\/\d+$/.test(route)
+    ) {
 
-        const id = Number(path.split("/")[2]);
-
-        const member = data.members.find(
-            item => item.id === id
+        const member = findRecord(
+            data.members,
+            Number(route.split("/")[2]),
+            "Üye bulunamadı."
         );
 
-        if (!member) {
-            apiError(404, "Üye bulunamadı.");
+        if ("full_name" in body) {
+
+            member.full_name = requiredText(
+                body.full_name,
+                "Ad soyad"
+            );
         }
 
-        const fullName =
-            (body.full_name ?? member.full_name).trim();
+        if ("card_uid" in body) {
 
-        const cardUid =
-            (body.card_uid ?? member.card_uid).trim();
+            const uid = requiredText(
+                body.card_uid,
+                "Kart kodu"
+            );
 
-        if (!fullName || !cardUid) {
-            apiError(422, "Ad soyad ve kart kodu zorunludur.");
+            const duplicate = data.members.some(
+                item =>
+                    item.id !== member.id &&
+                    item.card_uid === uid
+            );
+
+            if (duplicate) {
+
+                apiError(
+                    409,
+                    "Bu kart kodu başka bir üyeye ait."
+                );
+            }
+
+            member.card_uid = uid;
         }
 
-        const duplicate = data.members.some(
-            item => item.card_uid === cardUid &&
-                    item.id !== id
-        );
+        if ("is_active" in body) {
 
-        if (duplicate) {
-            apiError(409, "Bu kart kodu başka bir üyeye ait.");
+            member.is_active = requiredBoolean(
+                body.is_active
+            );
         }
-
-        const isActive =
-            body.is_active ?? member.is_active;
-
-        if (typeof isActive !== "boolean") {
-            apiError(422, "Geçersiz üyelik durumu.");
-        }
-
-        member.full_name = fullName;
-        member.card_uid = cardUid;
-        member.is_active = isActive;
 
         saveData(data);
 
         return member;
     }
 
+    // ======================================
+    // ÖDÜNÇ VE İADE İŞLEMLERİ
+    // ======================================
+
     // Ödünç kayıtlarını listeleme
 
-    if (path === "/loans" && method === "GET") {
+    if (
+        method === "GET" &&
+        route === "/loans"
+    ) {
 
         return data.loans.map(loan => {
 
@@ -663,95 +949,91 @@ if (
             );
 
             return {
+
                 ...loan,
+
                 member_name: member?.full_name,
+
                 book_title: book?.title,
+
                 barcode: copy?.barcode
             };
-        });
-    }
 
-    // Barkod ile fiziksel kitap sorgulama
+        }).sort(
 
-    if (path.startsWith("/copies/by-barcode/") &&
-        method === "GET") {
+            (a, b) =>
+                Date.parse(b.borrowed_at) -
+                Date.parse(a.borrowed_at) ||
 
-        const barcode = decodeURIComponent(
-            path.split("/")[3]
+                b.id - a.id
         );
-
-        const copy = data.copies.find(
-            item => item.barcode === barcode
-        );
-
-        if (!copy) {
-            apiError(404, "Kitap bulunamadı.");
-        }
-
-        return expandCopy(copy, data.books);
     }
 
     // Kitap ödünç verme
 
-    if (path === "/loans/borrow" &&
-        method === "POST") {
+    if (
+        method === "POST" &&
+        route === "/loans/borrow"
+    ) {
 
-        const member = data.members.find(
-            item => item.id === body.member_id
+        requiredId(body.member_id);
+        requiredId(body.copy_id);
+
+        // Önce kayıtların varlığını kontrol et
+
+        const member = findRecord(
+            data.members,
+            body.member_id,
+            "Üye bulunamadı."
         );
 
-        const copy = data.copies.find(
-            item => item.id === body.copy_id
+        const copy = findRecord(
+            data.copies,
+            body.copy_id,
+            "Kitap bulunamadı."
         );
 
-        // Üye kontrolü
-
-        if (!member) {
-            apiError(404, "Üye bulunamadı.");
-        }
+        // Pasif üye kontrolü
 
         if (!member.is_active) {
-            apiError(400, "Pasif üyeye kitap ödünç verilemez.");
+
+            apiError(
+                400,
+                "Pasif üyeye kitap ödünç verilemez."
+            );
         }
 
-        // Kitap kontrolü
+        // Aktif ödünç kontrolü
 
-        if (!copy) {
-            apiError(404, "Kitap bulunamadı.");
+        if (activeLoan(data, copy.id)) {
+
+            apiError(
+                409,
+                "Bu kitap zaten ödünçte."
+            );
         }
 
-        const activeLoan = data.loans.some(
-            loan => loan.copy_id === copy.id &&
-                    loan.returned_at === null
-        );
-
-        if (activeLoan || copy.is_borrowed) {
-            apiError(400, "Bu kitap zaten ödünçte.");
-        }
-
-        // Ödünç ve son iade tarihlerini hesaplama
-
-        const borrowedAt = new Date();
-
-        const dueAt = new Date(
-            borrowedAt.getTime() +
-            14 * 24 * 60 * 60 * 1000
-        );
-
-        // Yeni ödünç kaydı
+        const now = new Date();
 
         const loan = {
+
             id: nextId(data.loans),
+
             member_id: member.id,
+
             copy_id: copy.id,
-            borrowed_at: borrowedAt.toISOString(),
-            due_at: dueAt.toISOString(),
+
+            borrowed_at: utcDate(now),
+
+            due_at: utcDate(
+                new Date(
+                    now.getTime() +
+                    14 * 86400000
+                )
+            ),
+
             returned_at: null
         };
-
-        // Kitap durumunu güncelleme
-
-        copy.is_borrowed = true;
 
         data.loans.push(loan);
 
@@ -760,84 +1042,95 @@ if (
         return loan;
     }
 
-    // Kitap iade işlemi
+    // Kitap iade etme
 
-    if (path === "/loans/return" &&
-        method === "POST") {
+    if (
+        method === "POST" &&
+        route === "/loans/return"
+    ) {
 
-        const copy = data.copies.find(
-            item => item.id === body.copy_id
+        const copy = findRecord(
+            data.copies,
+            body.copy_id,
+            "Kitap bulunamadı."
         );
 
-        // Kitap mevcut mu?
-
-        if (!copy) {
-            apiError(404, "Kitap bulunamadı.");
-        }
-
-        // Aktif ödünç kaydını bul
-
-        const loan = data.loans.find(
-            item => item.copy_id === copy.id &&
-                    item.returned_at === null
+        const loan = activeLoan(
+            data,
+            copy.id
         );
-
-        // Aktif ödünç kaydı yoksa işlemi reddet
 
         if (!loan) {
+
             apiError(
-                400,
+                409,
                 "Bu kitabın aktif ödünç kaydı bulunmuyor."
             );
         }
 
-        // İade tarihini kaydet
-
-        loan.returned_at = new Date().toISOString();
-
-        // Kitabı yeniden kullanılabilir hale getir
-
-        copy.is_borrowed = false;
-
-        // Güncellenen verileri kaydet
+        loan.returned_at = utcDate();
 
         saveData(data);
 
         return loan;
     }
 
-    // RFID etiketi eşleştirme
+    // ======================================
+    // RFID EŞLEŞTİRME
+    // ======================================
 
     if (
-        /^\/copies\/\d+\/rfid$/.test(path) &&
-        method === "PATCH"
+        method === "PATCH" &&
+        /^\/copies\/\d+\/rfid$/.test(route)
     ) {
 
-        const id = Number(path.split("/")[2]);
+        // EPC normalleştirme
 
-        const copy = data.copies.find(
-            item => item.id === id
+        const epc = requiredText(
+            body.rfid_epc,
+            "RFID EPC"
+        ).toUpperCase();
+
+        // Onaltılık karakter kontrolü
+
+        if (!/^[0-9A-F]+$/.test(epc)) {
+
+            apiError(
+                422,
+                "RFID EPC yalnızca 0-9 ve A-F karakterlerinden oluşmalıdır."
+            );
+        }
+
+        const copy = findRecord(
+            data.copies,
+            Number(route.split("/")[2]),
+            "Kitap bulunamadı."
         );
 
-        if (!copy) {
-            apiError(404, "Kitap bulunamadı.");
+        // Aynı EPC tekrar gönderilirse başarılı
+
+        if (copy.rfid_epc === epc) {
+
+            return expandCopy(copy, data);
         }
 
-        // EPC kodunu standart biçime dönüştür
+        // Ödünçteki kitabın EPC'si değiştirilemez
 
-        const epc = (body.rfid_epc || "")
-            .trim()
-            .toUpperCase();
+        if (activeLoan(data, copy.id)) {
 
-        if (!epc) {
-            apiError(422, "RFID kodu boş bırakılamaz.");
+            apiError(
+                409,
+                "Ödünçteki kitabın RFID etiketi değiştirilemez."
+            );
         }
 
-        // Başka bir kitapta aynı EPC var mı?
+        // EPC benzersizlik kontrolü
 
         const duplicate = data.copies.some(
-            item => item.rfid_epc === epc &&
-                    item.id !== id
+
+            item =>
+                item.id !== copy.id &&
+                item.rfid_epc === epc
         );
 
         if (duplicate) {
@@ -848,14 +1141,17 @@ if (
             );
         }
 
-        // RFID kodunu fiziksel kopyaya kaydet
-
         copy.rfid_epc = epc;
 
         saveData(data);
 
-        return expandCopy(copy, data.books);
+        return expandCopy(copy, data);
     }
 
-    apiError(404, "Mock API: İstek bulunamadı.");
+    // Tanımlanmamış istek
+
+    apiError(
+        404,
+        "Mock API: İstek bulunamadı."
+    );
 }
