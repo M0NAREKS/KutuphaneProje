@@ -15,7 +15,7 @@ Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-
 
 - Görevli bilgisayarında FastAPI sunucusu ve SQLite veritabanı çalışır; yönetim paneli aynı sunucudan, aynı origin
   üzerinden servis edilir.
-- Kapıda Raspberry Pi 4 üzerinde Python kontrol servisi çalışır; RFID okur, LED/buzzer sürer.
+- Kapıda Raspberry Pi 4 üzerinde Python denetleyicisi çalışır. v0.1.0, RFID ve GPIO arayüzlerini simüle eder.
 - **Temel kural:** Ana bilgisayar karar verir, Raspberry Pi kararı uygular.
 - RFID etiketi fiziksel kitabın (kopyanın) kimliğidir. Ödünç durumu etikete **yazılmaz**; tek doğruluk kaynağı
   merkezi veritabanıdır. Ayrı bir izin tablosu da yoktur: karar her seferinde `loans` tablosundan türetilir.
@@ -23,11 +23,11 @@ Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-
 
 ### Sorumluluklar
 
-| Bileşen | Sorumlu | Dal |
+| Bileşen | Dağıtım | Dizin |
 |---|---|---|
-| FastAPI + SQLite, ödünç ve geçiş kararı | 1. kişi / Backend | `feature/backend` |
-| Python, RFID okuma ve LED/buzzer kontrolü | 2. kişi / Raspberry Pi | `feature/gate-controller` |
-| Tarayıcı ekranları, API kullanımı | 3. kişi / Frontend | `feature/frontend` |
+| FastAPI + SQLite, ödünç ve geçiş kararı | Windows görevli bilgisayarı | `backend/` |
+| Tarayıcı ekranları ve görevli EPC girişi | Windows görevli bilgisayarı | `frontend/` |
+| Python, RFID ve çıktı arayüzleri, SQLite olay kuyruğu | Raspberry Pi | `gate_controller/` |
 
 v0.1 donanımsız çalışır: gerçek okuyucu, GPIO, RF güç ayarı ve mekanik kapı bu sürümün şartı değildir
 (cihaz `reader_mode = MOCK` ile çalışabilir).
@@ -148,7 +148,9 @@ Pi                               Sunucu
 
 - `verify` yalnız karar döndürür; kayıt `events` ucuyla ayrı yapılır. Böylece Pi, bağlantı koptuğunda yerel olarak
   biriktirdiği olayları sonradan değişmeden tekrar gönderebilir; tekrar gönderim yalnız kayıt işlemidir.
-- Bağlantı yokken Pi eski kararları kullanarak onay vermez; `ERROR` (`API_UNAVAILABLE`) üretir.
+- Okuma döngüsü EPC'leri normalleştirir, varsayılan 500 ms pencere içinde gruplar ve kısa aralıklarla tekrarlanan okumaları filtreler.
+- Bağlantı yokken Pi `ERROR` (`API_UNAVAILABLE`) üretir. Doğrulama yanıtı kullanılamıyorsa `INVALID_RESPONSE` kaydedilir.
+- Olaylar yerel `storage/events.db` dosyasında saklanır. Teslim onaylandığında bekleyen kayıt kaldırılır. Yeniden deneme aynı kimlik ve zaman damgasıyla yapılır.
 
 ### 4.3 Heartbeat
 
@@ -170,31 +172,9 @@ Son heartbeat 30 saniyeden eskiyse veya hiç gelmemişse cihaz çevrim dışıd�
 
 ## 6. Yapılandırma ve çalıştırma
 
-`backend/.env` (şablon: `backend/.env.example`):
-
-```
-DEVICE_ID=GATE_01
-DEVICE_API_KEY=replace_with_local_key
-```
-
-Uygulama `.env` dosyasını çalışma dizinine göre değil, açıkça belirlenmiş konumdan (`backend/.env`) okur.
-
-Depo kökünden (Windows PowerShell):
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-python -m backend.scripts.init_db
-python -m backend.scripts.seed_db
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-python -m pytest backend/tests
-```
-
-API dokümanı: `http://127.0.0.1:8000/docs`. Frontend dizini (depo kökünde `frontend/`, 3. kişinin alanı) API
-yollarından **sonra** kök adrese bağlanır; `/api/v1` ve `/docs` yollarıyla çakışmaz. Klasör yoksa sunucu yalnız API
-olarak çalışır. Beklenmeyen hatalar istemciye ayrıntı vermeden `500 {"detail": "Internal server error"}` döner;
-ayrıntı sunucu loguna yazılır.
+- Windows'ta `backend/.env` ile cihaz kimliği, anahtar ve merkezi veritabanı konumu ayarlanır. FastAPI, tarayıcı panelini ve REST API'yi aynı portta sunar. [Windows kurulum kılavuzu](install-windows.md)
+- Raspberry Pi üzerinde `gate_controller/.env` ile sunucu adresi, aynı cihaz kimliği ve anahtar, zaman aralıkları ve yerel kuyruk konumu ayarlanır. Gate denetleyicisi ayrı bir Python ortamında çalışır. [Raspberry Pi kurulum kılavuzu](install-raspberry-pi.md)
+- WSL2 üzerinde iki uygulama ayrı terminallerde başlatılabilir. [Geliştirme komutları](../README.md#wsl2-üzerinde-başlatma) ve [test komutları](testing.md) depo kökündeki yerleşimi kullanır.
 
 ## 7. Kapsam dışı (v0.1)
 

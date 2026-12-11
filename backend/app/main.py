@@ -9,6 +9,8 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Match, Mount, get_route_path
+from starlette.types import Scope
 
 from backend.app.config import DEFAULT_FRONTEND_DIR
 from backend.app.errors import register_exception_handlers
@@ -20,6 +22,15 @@ API_PREFIX = "/api/v1"
 logger = logging.getLogger("backend")
 
 
+class _FrontendMount(Mount):
+    def matches(self, scope: Scope) -> tuple[Match, Scope]:
+        path = get_route_path(scope)
+        # Bir statik dosya veya kök mount, API'nin 404 ve 405 yanıtlarını gölgelememeli.
+        if path == "/api" or path.startswith("/api/"):
+            return Match.NONE, {}
+        return super().matches(scope)
+
+
 def _mount_frontend(app: FastAPI, frontend_dir: Path | None) -> None:
     """Frontend klasörünü kök adrese bağlar. Klasör yoksa uygulama yine çalışır (yalnız API)."""
     if frontend_dir is None:
@@ -28,7 +39,7 @@ def _mount_frontend(app: FastAPI, frontend_dir: Path | None) -> None:
         logger.warning("Frontend directory not found, serving API only: %s", frontend_dir)
         return
     # html=True: "/" isteğinde index.html sunulur.
-    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+    app.router.routes.append(_FrontendMount("/", app=StaticFiles(directory=frontend_dir, html=True), name="frontend"))
 
 
 def create_app(frontend_dir: Path | None = DEFAULT_FRONTEND_DIR) -> FastAPI:

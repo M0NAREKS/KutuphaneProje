@@ -753,14 +753,10 @@ export async function mockRequest(
 
     if (
         method === "GET" &&
-        route.startsWith("/copies/by-barcode/")
+        route === "/copies/by-barcode"
     ) {
 
-        const barcode = decodeURIComponent(
-            route.slice(
-                "/copies/by-barcode/".length
-            )
-        ).trim();
+        const barcode = url.searchParams.get("barcode")?.trim();
 
         const copy = data.copies.find(
             item => item.barcode === barcode
@@ -795,14 +791,10 @@ export async function mockRequest(
 
     if (
         method === "GET" &&
-        route.startsWith("/members/by-card/")
+        route === "/members/by-card"
     ) {
 
-        const uid = decodeURIComponent(
-            route.slice(
-                "/members/by-card/".length
-            )
-        ).trim();
+        const uid = url.searchParams.get("card_uid")?.trim();
 
         const member = data.members.find(
             item => item.card_uid === uid

@@ -10,30 +10,11 @@ RFID etiketli kitaplar için ödünç takibi ve kapı (geçiş) kontrolü. Göre
 sunucu ve aynı origin'den sunulan HTML/CSS/JS yönetim paneli; kapıda Raspberry Pi Python servisi. Ana bilgisayar karar
 verir, Pi uygular; ödünç durumu etikete yazılmaz. v0.1 donanımsız çalışır (MOCK okuyucu, yalnız örnek veri).
 
-## Rol ve sorumluluk sınırı
+## Uygulamalar ve sorumluluklar
 
-- Bu depodaki çalışma **1. kişi / Backend** rolüne aittir: FastAPI + SQLite, ödünç ve geçiş (gate) kararı.
-- 2. kişi Raspberry Pi kapı servisi (`feature/gate-controller`), 3. kişi frontend (`feature/frontend`) üzerinde çalışır.
-- **Yalnızca `backend/` ve `docs/` altında değişiklik yap.** Frontend tasarımı ve GPIO/RFID sürücüsü bu rolün işi değildir.
-  Bu iki klasörün dışında bir değişiklik gerekiyorsa önce kullanıcıya sor.
-  (İstisna: depo kökündeki `CLAUDE.md`, `.gitignore` ve kök `README.md` depo kurulumunun parçasıdır.)
-- `docs/api-contract.md` iki ekip için bağlayıcıdır. Sözleşmeyi değiştiren her şey kullanıcıya açıkça bildirilmelidir.
-- **Depo sahibi Oğuzhan'dır (GitHub: M0NAREKS); depoya davetleri o yapar.** PDF'teki "depo sahibi 1. kişidir,
-  diğer kişileri davet et" maddesi bu ekipte 1. kişinin görevi değildir; açık madde olarak raporlanmaz.
-- `frontend/` klasörü 3. kişinin alanıdır; oraya dosya yazılmaz. Backend yalnız onu (varsa) statik olarak sunar.
-
-## Klasör yapısı
-
-```
-backend/
-  app/            main.py, config.py, database.py, security.py, dependencies.py, errors.py, epc.py, time_utils.py
-    routers/      HTTP uçları          schemas/       Pydantic modelleri
-    services/     İş kuralları         repositories/  SQL (yalnız parametreli sorgu)
-  scripts/        init_db.py, seed_db.py
-  data/           SQLite dosyası (Git dışında)
-  tests/          Pytest; conftest.py her teste geçici .env + temiz seed'li DB verir
-docs/             01_Backend_ve_Veritabani.pdf, api-contract.md, architecture.md, test-scenarios.md
-```
+Windows görevli bilgisayarı `backend/` ve `frontend/` dizinlerini birlikte kullanır. Raspberry Pi `gate_controller/`
+uygulamasını kendi Python ortamında çalıştırır. Ortak REST sözleşmesi `docs/api-contract.md` dosyasındadır.
+Test komutları `docs/testing.md`, kurulum komutları `README.md` ve işletim sistemine özel kılavuzlarda bulunur.
 
 ## Dil kuralları
 
@@ -43,27 +24,8 @@ docs/             01_Backend_ve_Veritabani.pdf, api-contract.md, architecture.md
 
 ## Çalışma ortamı
 
-- İşletim sistemi Windows, kabuk **Windows PowerShell**. Kullanıcıya verilen komutlar PowerShell sözdiziminde olmalı.
-- Python araçlarını **her zaman `python -m` ile** çalıştır; doğrudan `pip`, `uvicorn`, `pytest` çağırma.
-- Sanal ortam depo kökünde `.venv`. Tüm komutlar **depo kökünden** çalıştırılır.
-- `requirements.txt` içindeki sürümler, çalıştığı doğrulanmış değerlerle sabitlenir (`==`).
-- **Not:** Windows'ta *Akıllı Uygulama Denetimi* (Smart App Control) açıksa Git ve Python bileşenlerini engelliyor.
-  Git/Python/pip beklenmedik şekilde "engellendi" hatası verirse önce bunu kontrol et ve kullanıcıya bildir.
-
-## Çalıştırma ve test komutları
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-Copy-Item backend/.env.example backend/.env   # sonra DEVICE_API_KEY'i değiştir
-python -m backend.scripts.init_db
-python -m backend.scripts.seed_db
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-python -m pytest backend/tests
-```
-
-API dokümanı: `http://127.0.0.1:8000/docs`. LAN testi: `--host 0.0.0.0 --no-proxy-headers`.
+WSL2 geliştirme ortamıdır. Windows kurulumu PowerShell, Raspberry Pi kurulumu Linux kabuğu kullanır. Komutları depo
+kökünden ve ilgili sanal ortamın Python yorumlayıcısı ile çalıştırın.
 
 ## Test ve doğrulama kuralları
 
@@ -79,8 +41,7 @@ API dokümanı: `http://127.0.0.1:8000/docs`. LAN testi: `--host 0.0.0.0 --no-pr
 ## Git kuralları
 
 - `main` yalnızca kararlı sürümdür. `develop` entegrasyon dalıdır.
-- Backend çalışması `feature/backend` dalında yapılır; her çalışan değişiklikte commit, kendi dalına push,
-  `develop` için Pull Request.
+- v0.1.0 entegrasyonu `integration/v0.1.0` dalındadır. Katkı dalları Git geçmişinde korunur.
 - `.env`, `.venv`, SQLite dosyaları, loglar ve `__pycache__` Git dışında tutulur. Gerçek `DEVICE_API_KEY` asla commit edilmez.
 - Commit/push yalnızca kullanıcı istediğinde yapılır.
 - **Her aşamanın sonunda bu dosyanın "Aşamalar" bölümünü güncelle ve aşama commit'ine dahil et.**
@@ -123,7 +84,7 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 3 | Ödünç/iade (`loan_service`), `GET /loans`, test saati (`get_now`) | Tamam — 206 test geçti, `fac8eb9` |
 | 4 | Gate verify/events, heartbeat, cihazlar, dashboard, cihaz anahtarı (`X-Device-Key`) | Tamam — 326 test geçti, `1aabc7d` |
 | 5 | 500 davranışı, frontend statik servis, yeniden başlatmada kalıcılık, LAN test adımları (README), temiz klonla README denemesi | Tamam — 344 test geçti, "Stage 5" commit'i (`git log`) |
-| 6 | Frontend ve Pi ile ortak test (gerçek LAN testi dahil), `develop` PR | **Sıradaki** |
+| 6 | v0.1.0 entegrasyonu, otomatik gate/API ve tarayıcı testleri | `integration/v0.1.0` |
 
 Gerçek LAN testi (`--host 0.0.0.0`) yalnız Pi ile ortak testte, kullanıcıyla birlikte yapılır; sunucu kendiliğinden
 0.0.0.0'da açılmaz ve güvenlik duvarı ayarlarına dokunulmaz. Adımlar: `backend/README.md` → "Ortak LAN testi".

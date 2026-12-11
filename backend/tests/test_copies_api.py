@@ -1,5 +1,7 @@
 """Aşama 2: fiziksel kopya ve RFID bağlama uçları (docs/test-scenarios.md CR-05…CR-12)."""
 
+from urllib.parse import quote
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -74,6 +76,20 @@ def test_get_copy_by_barcode(client: TestClient) -> None:  # CR-07
 
 def test_get_copy_by_unknown_barcode_returns_404(client: TestClient) -> None:  # CR-08
     assert client.get(f"{COPIES}/by-barcode/NOPE").status_code == 404
+
+
+@pytest.mark.parametrize("barcode", ["SECTION/A", ".."])
+def test_lookup_copy_with_reserved_url_characters(client: TestClient, barcode: str) -> None:
+    created = client.post(COPIES, json={"book_id": 1, "barcode": barcode})
+    assert created.status_code == 201
+
+    response = client.get(f"{COPIES}/by-barcode", params={"barcode": barcode})
+    assert response.status_code == 200
+    assert response.json() == created.json()
+    if "/" in barcode:
+        response = client.get(f"{COPIES}/by-barcode/{quote(barcode, safe='')}")
+        assert response.status_code == 200
+        assert response.json() == created.json()
 
 
 def test_barcode_lookup_is_not_vulnerable_to_sql_injection(client: TestClient) -> None:  # SEC-10

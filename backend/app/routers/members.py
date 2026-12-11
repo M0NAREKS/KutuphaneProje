@@ -24,6 +24,7 @@ def update_member(member_id: int, data: MemberUpdate, conn: DbConnection) -> Mem
     return member_service.update_member(conn, member_id, data.model_dump(exclude_unset=True))
 
 
-@router.get("/by-card/{card_uid}", response_model=Member)
+@router.get("/by-card", response_model=Member)
+@router.get("/by-card/{card_uid:path}", response_model=Member)
 def get_member_by_card(card_uid: str, conn: DbConnection) -> Member:
     return member_service.get_member_by_card(conn, card_uid)

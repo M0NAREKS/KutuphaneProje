@@ -1,25 +1,13 @@
-# SmartLibrarySystem - Gate Controller
+# Kapı denetleyicisi
 
-Kütüphane RFID kapı kontrol birimi.
+Raspberry Pi için bağımsız Python uygulaması. Görevli bilgisayarına REST API ile bağlanır, tarama kararlarını simüle eder ve olayları yerel SQLite kuyruğunda tutar.
 
-## Kurulum
+- [Raspberry Pi kurulumu ve başlangıç komutları](../docs/install-raspberry-pi.md)
+- [Katılım, olay ve heartbeat API sözleşmesi](../docs/api-contract.md#6-kapı-cihaz-uçları)
+- [Test komutları](../docs/testing.md)
 
-Depo kök dizininde (`SmartLibrarySystem/`) sanal ortamı oluşturup bağımlılıkları yükleyin ve `.env` dosyasını hazırlayın:
+`--env-file PATH` ile alternatif ayar dosyası seçilebilir. Kabuk ortamındaki ayarlar dosyadaki değerlerin önüne geçer. CLI üzerindeki `--mode` seçeneği okuyucu moduna öncelik verir.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r gate_controller/requirements.txt
-copy gate_controller\.env.example gate_controller\.env
+EPC'ler varsayılan olarak 500 ms boyunca gruplanır. Yeniden taramak için aynı EPC'yi en az 2 saniye okutmayın. Bağlantı geri geldiğinde bekleyen kayıtlar aynı olay kimlikleriyle gönderilir. Başarısız schema veya çakışma yanıtları, kuyruk veritabanında `FAILED` olarak incelenebilir. Kuyruk dosyasını güncellemeler arasında koruyun.
 
-```
-
-```bash
-python -m gate_controller.main --mode mock
-```
-
-## Testler
-
-```bash
-python -m pytest gate_controller/tests
-```
+Mock okuyucu terminal girdisiyle çalışır. Bu sürümde systemd birimi yerine etkileşimli başlatma kullanılır. Gerçek donanım bağdaştırıcıları sonraki aşamaya aittir.

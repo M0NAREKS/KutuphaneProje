@@ -3,112 +3,29 @@
 FastAPI + SQLite merkezi sunucu. API sözleşmesi: [`docs/api-contract.md`](../docs/api-contract.md),
 mimari: [`docs/architecture.md`](../docs/architecture.md), test senaryoları: [`docs/test-scenarios.md`](../docs/test-scenarios.md).
 
-> Durum: **Aşama 5** — sözleşmedeki tüm uçlar hazır (kitap/kopya/üye, RFID bağlama, ödünç/iade, kapı doğrulama,
-> olay kaydı, heartbeat, cihaz listesi, dashboard). Görevli uçları yalnız bu bilgisayardan (127.0.0.1 / ::1), cihaz
-> uçları `X-Device-Key` başlığıyla erişilebilir. `frontend/` klasörü varsa aynı adresten sunulur.
+## Kurulum ve çalıştırma
 
-## Gereksinimler
+[Windows görevli bilgisayarı kılavuzu](../docs/install-windows.md) native Python kurulumunu, cihaz kaydı ve LAN başlatma komutlarını içerir. [WSL2 komutları](../README.md#wsl2-üzerinde-başlatma) geliştirme için örnek veriyi kullanır.
 
-- Git ve Python 3.14 (sürümler bu sürümle doğrulandı)
-- Windows PowerShell (komutlar PowerShell içindir)
+| Ayar | Açıklama |
+|---|---|
+| `DEVICE_ID` | Kayıtlı kapı cihazının kimliği |
+| `DEVICE_API_KEY` | Cihazın `X-Device-Key` başlığında göndereceği anahtar |
+| `DATABASE_PATH` | Varsayılan `data/library.db`. Göreli yollar `backend/` altındadır. |
 
-## Kurulum
+Ayarlar `backend/.env` dosyasından okunur. `init_db --register-device` şemayı ve kapı kaydını oluşturur. `seed_db` komutu deneme verilerini ve yapılandırılmış cihazı ekler. Her iki komut mevcut kayıtları korur.
 
-Depoyu klonlayın ve backend dalına geçin (backend `develop`'a birleşene kadar):
-
-```powershell
-git clone https://github.com/M0NAREKS/KutuphaneProje.git
-cd KutuphaneProje
-git switch feature/backend
-```
-
-Bundan sonraki tüm komutlar **depo kökünden** (`KutuphaneProje` klasörü) çalıştırılır.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-```
-
-`Activate.ps1` "running scripts is disabled" hatası verirse yalnız bu PowerShell penceresi için izin verin ve tekrar
-deneyin (kalıcı bir ayar değiştirmez):
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-```
-
-Ayar dosyasını oluşturun ve `DEVICE_API_KEY` için rastgele, gizli bir anahtar yazın:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
-$key = python -c "import secrets; print(secrets.token_hex(32))"
-(Get-Content -Encoding utf8 backend/.env) -replace '^DEVICE_API_KEY=.*', "DEVICE_API_KEY=$key" | Set-Content -Encoding utf8 backend/.env
-```
-
-`backend/.env` Git'e eklenmez. Gerçek anahtar Pi geliştiricisine özel kanaldan iletilir; sohbet gruplarına yapıştırılmaz.
-
-| Değişken | Zorunlu | Açıklama |
-|---|---|---|
-| `DEVICE_ID` | Evet | Kapı cihazının kimliği (`GATE_01`). |
-| `DEVICE_API_KEY` | Evet | Cihazın `X-Device-Key` başlığında göndereceği anahtar. |
-| `DATABASE_PATH` | Hayır | SQLite dosyası. Göreli yol `backend/` klasörüne göre çözülür. Varsayılan `data/library.db`. |
-
-Uygulama `.env` dosyasını çalışma dizininden değil, her zaman `backend/.env` konumundan okur.
-
-## Veritabanı
-
-```powershell
-python -m backend.scripts.init_db
-python -m backend.scripts.seed_db
-```
-
-- `init_db` tabloları ve index'leri oluşturur. Tekrar çalıştırmak güvenlidir; mevcut veri silinmez.
-- `seed_db` ortak örnek verileri (4 kitap/kopya, 3 üye, `GATE_01`, BK0001'in ödüncü) ekler. Tekrar çalıştırıldığında
-  mükerrer kayıt oluşturmaz, var olan kayıtları ve ödünç durumlarını değiştirmez. Şema yoksa önce oluşturur.
-- Veritabanı dosyası varsayılan olarak `backend/data/library.db` konumundadır ve Git'e eklenmez. Veri, sunucu kapatılıp
-  açıldığında korunur.
-- Sıfırdan başlamak için sunucuyu durdurup bu dosyayı silin ve iki komutu yeniden çalıştırın.
-
-## Çalıştırma
-
-```powershell
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-```
-
-- Sağlık kontrolü: <http://127.0.0.1:8000/api/v1/health> → `{"status":"ok"}`
-- API dokümanı: <http://127.0.0.1:8000/docs>
-- Yönetim paneli: <http://127.0.0.1:8000/> (yalnız depo kökünde `frontend/` klasörü varsa)
-- Durdurmak için: `Ctrl+C`
-
-### Frontend'in sunulması
-
-Depo kökündeki `frontend/` klasörü (3. kişinin alanı) API yollarından **sonra** kök adrese bağlanır: `/api/v1/...` ve
-`/docs` her zaman API'ye gider, diğer yollar `frontend/` içindeki dosyalardan sunulur ve `/` adresi `index.html`'i açar.
-Böylece panel ile API aynı origin'dedir; panel API'yi `/api/v1/...` göreli yollarıyla çağırabilir. Klasör yoksa
-sunucu yalnız API olarak çalışır ve başlangıçta bir uyarı yazar.
+FastAPI, `frontend/` dizini varsa paneli kök adresten sunar. `/api/v1` ve `/docs` uygulama yollarıdır. Görevli API uçları loopback ile sınırlıdır.
 
 ## Testler
 
-```powershell
-python -m pytest backend/tests
-```
-
-Testler gerçek `backend/.env` dosyasını, geliştirme veritabanını ve `frontend/` klasörünü kullanmaz; her test geçici
-bir klasörde kendi ayar dosyasını, veritabanını ve gerekirse frontend dosyalarını oluşturur. Kalıcılık testi gerçek bir
-sunucu sürecini (yalnız 127.0.0.1 üzerinde) başlatıp zorla kapatır ve yeniden açar.
-
-## Pi geliştiricisi için
-
-- Sunucu adresi: aynı PC'de `http://127.0.0.1:8000`, LAN'da sunucu bilgisayarının IP'si (ör. `http://192.168.1.100:8000`).
-- Her cihaz POST isteğinde `X-Device-Key: <backend/.env içindeki DEVICE_API_KEY>` başlığı gönderilir; gövdedeki
-  `device_id` `GATE_01` olmalıdır. Anahtar özel kanaldan iletilir.
-- Uçlar ve gövde biçimleri: [`docs/api-contract.md`](../docs/api-contract.md) bölüm 6.
+`backend/requirements-dev.txt` dosyasını test ortamına yükleyip depo kökünden `python -m pytest backend/tests` çalıştırın. [Test kılavuzu](../docs/testing.md)
 
 ## Ortak LAN testi (Pi ile)
 
 Bu test Pi ve sunucu bilgisayarı aynı yerel ağdayken birlikte yapılır. Sunucu yalnız test süresince LAN'a açılır.
 
-**Sunucu bilgisayarında (PowerShell):**
+Örnek kataloğun yüklü olduğu deneme veritabanını ve `GATE_01` kimliğini kullanın. PowerShell komutlarındaki `python`, backend sanal ortamındaki yorumlayıcıyı ifade eder.
 
 1. Wi-Fi/Ethernet ağ profilinin **Özel** olduğunu kontrol edin (Ayarlar → Ağ ve İnternet → ağın özellikleri).
    Ortak (kafe, okul misafir ağı vb.) ağlarda bu testi yapmayın.
@@ -144,11 +61,10 @@ Test için güvenlik duvarına bir kural eklendiyse kaldırın.
 
 ## Sorun giderme
 
-- **"running scripts is disabled":** yukarıdaki `Set-ExecutionPolicy -Scope Process ...` komutu.
 - **Git, Python veya pip "engellendi" hatası:** Windows *Akıllı Uygulama Denetimi* (Smart App Control) açıksa bu araçların
   bileşenlerini engelleyebilir; Windows Güvenliği → Uygulama ve tarayıcı denetimi bölümünden kontrol edin.
 - **`Settings file not found`:** `backend/.env` oluşturulmamış; Kurulum bölümündeki `Copy-Item` adımı.
-- **İstekler 500 dönüyor:** `init_db` çalıştırılmamış olabilir; Veritabanı bölümü.
+- **İstekler 500 dönüyor:** `init_db` çalıştırılmamış olabilir. [Kurulum kılavuzu](../docs/install-windows.md)
 
 ## Klasör yapısı
 

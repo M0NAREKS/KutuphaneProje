@@ -8,7 +8,6 @@ from gate_controller.services.api_client import (
     ApiClient,
     ApiUnavailableError,
     InvalidResponseError,
-    PermanentEventError,
 )
 from gate_controller.storage.event_queue import EventQueue
 
@@ -31,13 +30,12 @@ class GateService:
     def process_tags(self, tags: List[str]) -> str:
         request_id = str(uuid.uuid4())
         decision = "ERROR"
-        reason = "API_ERROR"
+        reason = None
         results: List[Dict[str, Any]] = []
 
         try:
             response = self.api_client.verify_tags(request_id, tags)
             decision = response["decision"]
-            reason = response.get("reason")
             results = response.get("results", [])
         except ApiUnavailableError as exc:
             logger.warning("[API] Unavailable: %s", exc)
@@ -50,14 +48,7 @@ class GateService:
         except Exception as exc:
             logger.exception("[API] Beklenmeyen hata: %s", exc)
             decision = "ERROR"
-            reason = "UNEXPECTED_ERROR"
-
-        logger.info("[RESULT] %s", decision)
-
-        try:
-            self.output.show_decision(decision)
-        except Exception as exc:
-            logger.exception("[OUTPUT] Çıktı gösterilirken hata: %s", exc)
+            reason = "INVALID_RESPONSE"
 
         event_payload = {
             "event_id": request_id,
@@ -71,15 +62,12 @@ class GateService:
 
         self.event_queue.enqueue(event_payload)
 
-        try:
-            self.api_client.send_event(event_payload)
-            self.event_queue.mark_sent(request_id)
-        except PermanentEventError as exc:
-            logger.error("[EVENT] Kalıcı hata: %s", exc)
-            self.event_queue.mark_failed(request_id, str(exc))
-        except (ApiUnavailableError, InvalidResponseError) as exc:
-            logger.warning("[LOG] Event queued locally (%s)", exc)
-        except Exception as exc:
-            logger.exception("[EVENT] Beklenmeyen hata, kuyrukta tutuluyor: %s", exc)
+        logger.info("[RESULT] %s", decision)
 
+        try:
+            self.output.show_decision(decision)
+        except Exception as exc:
+            logger.exception("[OUTPUT] Çıktı gösterilirken hata: %s", exc)
+
+        self.event_queue.deliver(request_id, self.api_client)
         return decision

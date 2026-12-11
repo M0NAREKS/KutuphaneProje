@@ -5,11 +5,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from backend.app.config import Settings
+from backend.app.config import Settings, get_settings, load_settings
 from backend.app.database import open_connection
+from backend.app.main import create_app
 from backend.scripts import init_db as init_db_script
 from backend.scripts.init_db import init_db
+from backend.tests.conftest import DEVICE_HEADERS, LAN_CLIENT
 
 EXPECTED_TABLES = {"books", "book_copies", "members", "loans", "devices", "gate_events"}
 
@@ -100,6 +103,30 @@ def test_init_db_cli_uses_env_file(test_env_file: Path, test_settings: Settings)
     with open_connection(test_settings.database_path) as conn:
         rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     assert EXPECTED_TABLES <= {row["name"] for row in rows}
+
+
+def test_init_db_cli_can_register_configured_device(test_env_file: Path) -> None:
+    settings_text = test_env_file.read_text(encoding="utf-8")
+    test_env_file.write_text(settings_text.replace("GATE_01", "SIDE_GATE"), encoding="utf-8")
+    settings = load_settings(test_env_file)
+    init_args = ["--env-file", str(test_env_file), "--register-device"]
+
+    init_db_script.main(init_args)
+    app = create_app(frontend_dir=None)
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app, client=LAN_CLIENT) as device:
+        heartbeat = device.post("/api/v1/devices/heartbeat", headers=DEVICE_HEADERS,
+                                json={"device_id": "SIDE_GATE", "reader_mode": "REAL"})
+        assert heartbeat.status_code == 200
+
+    init_db_script.main(init_args)
+    with open_connection(settings.database_path) as conn:
+        devices = conn.execute("SELECT id, reader_mode, last_seen_at FROM devices").fetchall()
+        assert len(devices) == 1
+        assert (devices[0]["id"], devices[0]["reader_mode"]) == ("SIDE_GATE", "REAL")
+        assert devices[0]["last_seen_at"] is not None
+        assert conn.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM members").fetchone()[0] == 0
 
 
 # --- Yabancı anahtarlar -------------------------------------------------------

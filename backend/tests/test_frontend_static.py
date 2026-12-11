@@ -99,6 +99,19 @@ def test_unknown_api_path_returns_json_404_with_frontend(app_client, frontend_di
     assert "detail" in response.json()
 
 
+def test_frontend_cannot_serve_files_from_api_namespace(app_client, frontend_dir: Path) -> None:
+    shadow = frontend_dir / "api" / "v1" / "gate"
+    shadow.mkdir(parents=True)
+    (shadow / "verify").write_text("shadow", encoding="utf-8")
+    (shadow / "unregistered").write_text("shadow", encoding="utf-8")
+    client = app_client(frontend_dir)
+
+    method_mismatch = client.get("/api/v1/gate/verify")
+    assert method_mismatch.status_code == 405
+    assert method_mismatch.headers["allow"] == "POST"
+    assert client.get("/api/v1/gate/unregistered").status_code == 404
+
+
 def test_files_outside_frontend_dir_are_not_served(app_client, frontend_dir: Path) -> None:
     (frontend_dir.parent / "secret.txt").write_text("top-secret", encoding="utf-8")
     client = app_client(frontend_dir)

@@ -35,7 +35,8 @@ def create_copy(data: CopyCreate, conn: DbConnection) -> Copy:
     return book_service.create_copy(conn, data.book_id, data.barcode)
 
 
-@copies_router.get("/by-barcode/{barcode}", response_model=Copy)
+@copies_router.get("/by-barcode", response_model=Copy)
+@copies_router.get("/by-barcode/{barcode:path}", response_model=Copy)
 def get_copy_by_barcode(barcode: str, conn: DbConnection) -> Copy:
     return book_service.get_copy_by_barcode(conn, barcode)
 

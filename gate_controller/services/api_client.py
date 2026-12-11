@@ -1,8 +1,7 @@
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import httpx
 from gate_controller.config import Config
-from typing import Any, Dict, List, Optional 
 
 logger = logging.getLogger(__name__)
 
@@ -21,12 +20,12 @@ class PermanentEventError(Exception):
 
 class ApiClient:
     def __init__(self, config: Config, client: Optional[httpx.Client] = None) -> None:
-     self.config = config
-     self._client = client or httpx.Client(
-        base_url=config.api_base_url,
-        timeout=config.http_timeout_seconds,
-        headers={"X-Device-Key": config.device_api_key},
-    )
+        self.config = config
+        self._client = client or httpx.Client(
+            base_url=config.api_base_url,
+            timeout=config.http_timeout_seconds,
+            headers={"X-Device-Key": config.device_api_key},
+        )
 
     def verify_tags(self, request_id: str, tags: List[str]) -> Dict[str, Any]:
         payload = {
@@ -53,18 +52,18 @@ class ApiClient:
         return data
 
     def _validate_verify_response(
-    self,
-    data: Dict[str, Any],
-    expected_request_id: str,
-    expected_tags: Optional[List[str]] = None,
-) -> None:
+        self,
+        data: Dict[str, Any],
+        expected_request_id: str,
+        expected_tags: Optional[List[str]] = None,
+    ) -> None:
         if not isinstance(data, dict):
             raise InvalidResponseError("Yanıt dict değil")
         if data.get("request_id") != expected_request_id:
             raise InvalidResponseError("request_id uyuşmuyor")
 
         decision = data.get("decision")
-        if decision not in {"ALLOW", "DENY", "REVIEW"}:
+        if decision not in ("ALLOW", "DENY", "REVIEW"):
             raise InvalidResponseError("Geçersiz genel karar")
 
         allowed = data.get("allowed")
@@ -72,6 +71,9 @@ class ApiClient:
             raise InvalidResponseError("allowed alanı bool değil")
         if allowed != (decision == "ALLOW"):
             raise InvalidResponseError("allowed alanı decision ile tutarsız")
+
+        if data.get("reason") is not None:
+            raise InvalidResponseError("Doğrulama yanıtında genel reason bulunmamalı")
 
         results = data.get("results")
         if not isinstance(results, list) or not results:
@@ -83,16 +85,29 @@ class ApiClient:
             if not isinstance(r, dict):
                 raise InvalidResponseError("results öğesi dict değil")
             epc = r.get("rfid_epc")
-            if not epc or epc in seen_epcs:
+            if not isinstance(epc, str) or not epc or epc in seen_epcs:
                 raise InvalidResponseError("Geçersiz veya tekrar eden rfid_epc")
             seen_epcs.add(epc)
-            decs.append(r.get("decision"))
+            tag_decision = r.get("decision")
+            copy_id = r.get("copy_id")
+            title = r.get("book_title")
+            if tag_decision == "REVIEW":
+                valid = (
+                    r.get("reason") == "UNKNOWN_TAG"
+                    and "copy_id" in r and copy_id is None
+                    and "book_title" in r and title is None
+                )
+            else:
+                valid = type(copy_id) is int and isinstance(title, str) and (
+                    (tag_decision == "ALLOW" and r.get("reason") == "ACTIVE_LOAN")
+                    or (tag_decision == "DENY" and r.get("reason") == "NOT_BORROWED")
+                )
+            if not valid:
+                raise InvalidResponseError("Geçersiz RFID sonuç alanları")
+            decs.append(tag_decision)
 
         if expected_tags is not None and seen_epcs != set(expected_tags):
             raise InvalidResponseError("Dönen EPC'ler gönderilenlerle eşleşmiyor")
-
-        if any(d not in {"ALLOW", "DENY", "REVIEW"} for d in decs):
-            raise InvalidResponseError("results kararı geçersiz")
 
         expected = "DENY" if "DENY" in decs else "REVIEW" if "REVIEW" in decs else "ALLOW"
         if decision != expected:
@@ -133,9 +148,20 @@ class ApiClient:
             "reader_mode": self.config.reader_mode,
         }
         try:
-            self._client.post("/api/v1/devices/heartbeat", json=payload)
-        except Exception as exc:
-            logger.debug("Heartbeat gönderilemedi: %s", exc)
+            response = self._client.post("/api/v1/devices/heartbeat", json=payload)
+        except httpx.RequestError as exc:
+            raise ApiUnavailableError(f"Heartbeat bağlantı hatası: {exc}") from exc
+
+        if response.status_code >= 500:
+            raise ApiUnavailableError(f"Heartbeat sunucu hatası: {response.status_code}")
+        if response.status_code != 200:
+            raise InvalidResponseError(f"Heartbeat HTTP {response.status_code}")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise InvalidResponseError("Heartbeat yanıtı geçersiz JSON") from exc
+        if not isinstance(data, dict) or data.get("ok") is not True:
+            raise InvalidResponseError("Heartbeat yanıtında ok doğrulanamadı")
 
     def close(self) -> None:
         self._client.close()

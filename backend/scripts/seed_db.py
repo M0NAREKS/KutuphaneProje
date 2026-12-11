@@ -1,4 +1,4 @@
-"""Ortak örnek verileri (docs/test-scenarios.md bölüm 1) ve GATE_01 cihazını ekler.
+"""Ortak örnek verileri (docs/test-scenarios.md bölüm 1) ve yapılandırılan kapı cihazını ekler.
 
 Tekrar çalıştırılabilir:
 - Kayıtlar sabit ID'lerle eklenir; ID'si zaten var olan kayda dokunulmaz (görevlinin
@@ -21,6 +21,7 @@ from pathlib import Path
 
 from backend.app.config import DEFAULT_ENV_FILE, LOAN_PERIOD_DAYS, load_settings
 from backend.app.database import open_connection, transaction
+from backend.app.repositories.devices import register_device
 from backend.app.time_utils import to_iso, utc_now
 from backend.scripts.init_db import create_schema
 
@@ -38,9 +39,6 @@ SEED_MEMBERS = (
     (2, "Test Öğrenci 2", "MEM0002", True),
     (3, "Pasif Üye", "MEM0003", False),
 )
-
-# (id, name, reader_mode)
-SEED_DEVICES = (("GATE_01", "Ana giriş kapısı", "MOCK"),)
 
 # (copy_id, member_id) — başlangıçta yalnız BK0001, üye 1'de ödünçte.
 SEED_LOANS = ((1, 1),)
@@ -62,7 +60,7 @@ def _insert_if_missing(conn: sqlite3.Connection, sql: str, params: tuple) -> boo
     return conn.execute(sql, params).rowcount == 1
 
 
-def _seed(conn: sqlite3.Connection, now: datetime) -> SeedReport:
+def _seed(conn: sqlite3.Connection, now: datetime, device_id: str) -> SeedReport:
     report = SeedReport()
     created_copy_ids: set[int] = set()
 
@@ -91,14 +89,8 @@ def _seed(conn: sqlite3.Connection, now: datetime) -> SeedReport:
         ):
             report.inserted["members"] += 1
 
-    for device_id, name, reader_mode in SEED_DEVICES:
-        if _insert_if_missing(
-            conn,
-            "INSERT INTO devices (id, name, last_seen_at, reader_mode) VALUES (?, ?, NULL, ?) "
-            "ON CONFLICT (id) DO NOTHING",
-            (device_id, name, reader_mode),
-        ):
-            report.inserted["devices"] += 1
+    if register_device(conn, device_id):
+        report.inserted["devices"] += 1
 
     borrowed_at = to_iso(now)
     due_at = to_iso(now + timedelta(days=LOAN_PERIOD_DAYS))
@@ -114,14 +106,14 @@ def _seed(conn: sqlite3.Connection, now: datetime) -> SeedReport:
     return report
 
 
-def seed_db(database_path: Path, now: datetime | None = None) -> SeedReport:
+def seed_db(database_path: Path, now: datetime | None = None, *, device_id: str = "GATE_01") -> SeedReport:
     """Örnek verileri ekler. Şema yoksa önce oluşturur."""
     seed_time = now or utc_now()
     with open_connection(database_path) as conn:
         create_schema(conn)
         try:
             with transaction(conn):
-                return _seed(conn, seed_time)
+                return _seed(conn, seed_time, device_id)
         except sqlite3.IntegrityError as error:
             raise SeedError(
                 f"Seed data conflicts with existing data, nothing was inserted: {error}"
@@ -129,7 +121,7 @@ def seed_db(database_path: Path, now: datetime | None = None) -> SeedReport:
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Insert shared sample data and the GATE_01 device.")
+    parser = argparse.ArgumentParser(description="Insert shared sample data and register the configured DEVICE_ID.")
     parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE, help="Path to the .env file")
     return parser.parse_args(argv)
 
@@ -137,7 +129,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     settings = load_settings(args.env_file)
-    report = seed_db(settings.database_path)
+    report = seed_db(settings.database_path, device_id=settings.device_id)
     summary = ", ".join(f"{table}={count}" for table, count in report.inserted.items())
     print(f"Seed finished ({settings.database_path}). Inserted: {summary}")
 

@@ -1,9 +1,23 @@
 
-import { mockRequest } from "../mock/mock_api.js";
+// Çalışma modu aynı sekmedeki ekranlar arasında korunur.
+const MODE_KEY = "smart_library_mock_mode";
+function useMockMode() {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
 
-// Geliştirme modu
+    try {
+        if (requestedMode === "mock") {
+            sessionStorage.setItem(MODE_KEY, "mock");
+        } else if (requestedMode === "live") {
+            sessionStorage.removeItem(MODE_KEY);
+        }
 
-export const USE_MOCK = true;
+        return sessionStorage.getItem(MODE_KEY) === "mock";
+    } catch {
+        return requestedMode === "mock";
+    }
+}
+
+export const USE_MOCK = useMockMode();
 
 // Ortak API adresi
 
@@ -167,6 +181,7 @@ async function request(path, options = {}) {
 
     if (USE_MOCK) {
 
+        const { mockRequest } = await import("../mock/mock_api.js");
         return await mockRequest(path, options);
     }
 
@@ -378,7 +393,7 @@ export function updateBook(id, data) {
 export function getCopyByBarcode(barcode) {
 
     return request(
-        `/copies/by-barcode/${encodeURIComponent(barcode)}`
+        `/copies/by-barcode?${new URLSearchParams({ barcode })}`
     );
 }
 
@@ -425,7 +440,7 @@ export function updateMember(id, data) {
 export function getMemberByCard(uid) {
 
     return request(
-        `/members/by-card/${encodeURIComponent(uid)}`
+        `/members/by-card?${new URLSearchParams({ card_uid: uid })}`
     );
 }
 

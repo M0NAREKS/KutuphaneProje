@@ -1,6 +1,6 @@
 # API Sözleşmesi — Akıllı Kütüphane Sistemi v0.1
 
-Bu belge backend (1. kişi), kapı servisi (2. kişi, Raspberry Pi) ve frontend (3. kişi) arasında **bağlayıcıdır**.
+Bu belge Windows görevli uygulaması, Raspberry Pi kapı denetleyicisi ve tarayıcı arayüzü arasındaki sözleşmeyi tanımlar.
 Kaynak: `docs/01_Backend_ve_Veritabani.pdf` sayfa 5–9 ve ekip kararları (bkz. [Ekip kararları](#ekip-kararları)).
 Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 
@@ -88,11 +88,13 @@ Tümü `/api/v1` önekli ve yalnız loopback'ten kabul edilir (`/health` hariç)
 | `PATCH /books/{id}` | Değişen `title`, `author`, `isbn` alanları | `200` `Book` |
 | `GET /copies` | — | `200` `Copy[]` |
 | `POST /copies` | `book_id`, `barcode` | `201` `Copy` |
+| `GET /copies/by-barcode` | Sorgu parametresi `barcode` | `200` `Copy` |
 | `GET /copies/by-barcode/{barcode}` | — | `200` `Copy` |
 | `PATCH /copies/{id}/rfid` | `rfid_epc` | `200` `Copy` |
 | `GET /members` | — | `200` `Member[]` |
 | `POST /members` | `full_name`, `card_uid`, `is_active` | `201` `Member` |
 | `PATCH /members/{id}` | Değişen `full_name`, `card_uid`, `is_active` alanları | `200` `Member` |
+| `GET /members/by-card` | Sorgu parametresi `card_uid` | `200` `Member` |
 | `GET /members/by-card/{uid}` | — | `200` `Member` |
 | `GET /loans` | — | `200` `LoanListItem[]` |
 | `POST /loans/borrow` | `member_id`, `copy_id` | `201` `Loan` |
@@ -100,6 +102,8 @@ Tümü `/api/v1` önekli ve yalnız loopback'ten kabul edilir (`/health` hariç)
 | `GET /devices` | — | `200` `Device[]` |
 | `GET /gate/events` | Sorgu: `limit`, `decision`, `from`, `to` | `200` `GateEvent[]` |
 | `GET /dashboard` | — | `200` `Dashboard` |
+
+Barkod ve kart kodu aramalarında tarayıcı panosu sorgu parametresi kullanır. Bu biçim `/`, `.` ve `..` gibi kodları URL yolu olarak yorumlanmadan iletir. Önceki yol biçimleri de desteklenir.
 
 ### 4.1 Kitaplar
 
@@ -295,7 +299,7 @@ Pi tarafı sorumluluğu (bilgi için): eksik/fazla sonuç, uyuşmayan UUID, bozu
 
 ### 6.3 `POST /gate/events`
 
-Pi, doğrulama ve çıktı davranışı (LED/buzzer) sonrasında olayı kaydettirir. `event_id` olarak verify'daki `request_id` kullanılır.
+Pi, doğrulama sonucunu yerel kuyruğa yazar, çıktı davranışını (LED/buzzer) uygular ve olayı sunucuya gönderir. `event_id` olarak verify'daki `request_id` kullanılır.
 
 ```json
 {"event_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -315,7 +319,7 @@ Gövde kuralları (ihlal → 422):
   Sunucu UTC'ye çevirip `...Z` biçiminde saklar.
 - Başarılı sorgu olayında (`ALLOW`/`DENY`/`REVIEW`) `reason` = `null`, `rfid_tags` ve `results` boş olamaz;
   ayrıntılı gerekçeler `results` içindedir. `results` öğeleri verify cevabındaki biçimdedir.
-- `ERROR` olayında `results` boş dizi ve `reason` ∈ `API_UNAVAILABLE`, `INVALID_RESPONSE`.
+- `ERROR` olayında `results` boş dizidir. Ağ, zaman aşımı ve HTTP 5xx hataları `API_UNAVAILABLE` üretir. Doğrulama isteğinin beklenmedik HTTP durumu veya bozuk/tutarsız yanıtı `INVALID_RESPONSE` üretir.
 - `rfid_tags` Pi'nin gönderdiği haliyle saklanır (normalleştirilmez).
 - Gövdedeki bilinmeyen alanlar (ör. istemcinin gönderdiği `received_at`) yok sayılır.
 
@@ -334,6 +338,8 @@ işlemidir; yeniden yetki sorgusu ve alarm üretmez. "Aynı gövde" karşılaşt
 yapılır (`received_at` hariç): `event_id` büyük/küçük harfe duyarsızdır (küçük harfle saklanır), aynı anı gösteren
 `observed_at` yazımları (`15:10:00Z` ve `18:10:00+03:00`) aynı kabul edilir. Tekrar gönderimde ilk kaydın `received_at`
 değeri korunur.
+
+Gate istemcisi olay gövdesini yerel SQLite kuyruğunda saklar. Ağ ve sunucu hatalarında, bozuk onay yanıtında veya hatalı cihaz kimlik bilgilerinde olay beklemede kalır. HTTP 409 ve 422 alan olaylar inceleme için yerel veritabanında `FAILED` durumuna alınır.
 
 ### 6.4 `POST /devices/heartbeat`
 

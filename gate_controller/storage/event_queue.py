@@ -2,7 +2,9 @@ import json
 import logging
 import sqlite3
 from pathlib import Path
+from threading import Event, Lock
 from typing import Any, Dict, List
+from gate_controller.config import DEFAULT_QUEUE_PATH
 from gate_controller.services.api_client import (
     ApiClient,
     ApiUnavailableError,
@@ -14,9 +16,10 @@ logger = logging.getLogger(__name__)
 
 
 class EventQueue:
-    def __init__(self, db_path: str = "gate_controller/storage/events.db") -> None:
+    def __init__(self, db_path: str | Path = DEFAULT_QUEUE_PATH) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._delivery_lock = Lock()
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
@@ -84,6 +87,7 @@ class EventQueue:
             return [json.loads(row[1]) for row in rows]
         finally:
             conn.close()
+
     def mark_sent(self, event_id: str) -> None:
         conn = self._connect()
         try:
@@ -103,17 +107,40 @@ class EventQueue:
         finally:
             conn.close()
 
-    def flush(self, api_client: ApiClient) -> None:
-        for payload in self.get_pending_events():
-            event_id = payload["event_id"]
+    def deliver(self, event_id: str, api_client: ApiClient) -> bool:
+        """Deliver a pending event and report whether delivery can continue."""
+        with self._delivery_lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT payload FROM pending_events WHERE event_id = ? AND status = 'PENDING'",
+                    (event_id,),
+                ).fetchone()
+            finally:
+                conn.close()
+            if row is None:
+                return True
+
+            payload = json.loads(row[0])
+            # Pending events created before v0.1 may carry a noncanonical reason.
+            if payload.get("decision") == "ERROR" and payload.get("reason") in {"API_ERROR", "UNEXPECTED_ERROR"}:
+                payload["reason"] = "INVALID_RESPONSE"
+
             try:
                 api_client.send_event(payload)
-                self.mark_sent(event_id)
             except PermanentEventError as exc:
-                logger.error("Kalıcı olay hatası (%s): %s", event_id, exc)
+                logger.error("[EVENT] Kalıcı olay hatası (%s): %s", event_id, exc)
                 self.mark_failed(event_id, str(exc))
-            except (ApiUnavailableError, InvalidResponseError):
-                break
-            except Exception as exc:
-                logger.exception("Kuyruk gönderiminde beklenmeyen hata: %s", exc)
-                
+            except (ApiUnavailableError, InvalidResponseError) as exc:
+                logger.warning("[EVENT] Yerel kuyrukta tutuluyor (%s): %s", event_id, exc)
+                return False
+            else:
+                self.mark_sent(event_id)
+            return True
+
+    def flush(self, api_client: ApiClient, stop_event: Event | None = None) -> None:
+        for payload in self.get_pending_events():
+            if stop_event is not None and stop_event.is_set():
+                return
+            if not self.deliver(payload["event_id"], api_client):
+                return

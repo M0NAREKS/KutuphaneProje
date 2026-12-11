@@ -36,14 +36,23 @@ class TagFilter:
         if epc not in self._current_batch:
             self._current_batch.append(epc)
 
+    def seconds_until_flush(self, now: float) -> float | None:
+        if self._batch_start is None:
+            return None
+        return max(0.0, self._batch_start + self.batch_window_seconds - now)
+
     def flush_ready_batch(self, now: float) -> List[str]:
-        if self._batch_start is None or not self._current_batch:
-            return []
-
-        if (now - self._batch_start) >= self.batch_window_seconds:
-            ready = list(self._current_batch)
-            self._current_batch.clear()
-            self._batch_start = None
-            return ready
-
+        self._last_seen = {
+            epc: seen_at
+            for epc, seen_at in self._last_seen.items()
+            if now - seen_at < self.absence_reset_seconds
+        }
+        if self.seconds_until_flush(now) == 0:
+            return self.flush_batch()
         return []
+
+    def flush_batch(self) -> List[str]:
+        ready = self._current_batch
+        self._current_batch = []
+        self._batch_start = None
+        return ready

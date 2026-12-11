@@ -1,14 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import List
 
 
 class BaseReader(ABC):
     @abstractmethod
-    def read_tags(self) -> List[str]:
-        """Okunan RFID EPC etiketlerinin listesini döner."""
-        pass
+    def read_tags(self, timeout_seconds: float | None = None) -> list[str] | None:
+        """Return observed EPCs, an empty poll, or None when the input closes."""
 
     @abstractmethod
     def close(self) -> None:
-        """Okuyucu bağlantısını temiz bir şekilde kapatır."""
-        pass
+        """Close the reader connection."""

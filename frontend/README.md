@@ -76,72 +76,17 @@ frontend/
 
 ## 5. Çalışma Modları
 
-Frontend iki farklı çalışma modunu destekler.
+Panel varsayılan olarak aynı origin üzerinden `/api/v1` ile gerçek API'ye bağlanır. [Windows kurulumu](../docs/install-windows.md) veya [WSL2 geliştirme adımları](../README.md#wsl2-üzerinde-başlatma) ile FastAPI'yi başlatıp [127.0.0.1:8000](http://127.0.0.1:8000/) adresini açın.
 
-### 5.1. Mock API Modu
+`/?mode=mock` örnek verileri etkinleştirir. Seçim sekme boyunca, mock veri değişiklikleri ise tarayıcının LocalStorage alanında saklanır. `/?mode=live` gerçek API'ye döner.
 
-Gerçek backend çalıştırılmadan frontend
-geliştirme ve test işlemleri yapılabilir.
+Mock modunu statik sunucuda açmak için depo kökünden aşağıdaki komutu çalıştırıp [mock panelini](http://127.0.0.1:5500/?mode=mock) açın.
 
-js/api.js dosyasında:
-
-```javascript
-export const USE_MOCK = true;
-```
-
-Örnek kitap, üye ve ödünç kayıtları kullanılır.
-Yapılan kayıt değişiklikleri tarayıcının
-LocalStorage alanında saklanır.
-
-RFID olayları ve cihaz bilgileri temsilidir.
-Gerçek RFID donanımından alınmaz.
-
-### 5.2. Gerçek API Modu
-
-FastAPI backend ile iletişim kurmak için:
-
-```javascript
-export const USE_MOCK = false;
-```
-
-API adresi:
-
-```javascript
-const API_BASE_URL = "/api/v1";
-```
-
-Frontend ve backend aynı sunucu üzerinden çalışır.
-
-Gerçek API entegrasyonunda backend kurulum
-talimatları takip edilmelidir.
-
-Görevli API uçlarına yalnızca yerel bilgisayarın
-loopback adreslerinden erişilebilir.
-
-## 6. Frontend Kurulumu ve Çalıştırılması
-
-Mock modunda Python HTTP sunucusu kullanılabilir.
-
-Projenin ana klasöründe terminal açılır.
-
-```powershell
+```bash
 python -m http.server 5500 --bind 127.0.0.1 --directory frontend
 ```
 
-Tarayıcıdan aşağıdaki adres açılır:
-
-http://127.0.0.1:5500/
-
-Sunucuyu durdurmak için Ctrl+C kullanılır.
-
-Gerçek API modunda frontend, FastAPI sunucusu
-üzerinden açılır:
-
-http://127.0.0.1:8000/
-
-API dokümantasyonu:
-
-http://127.0.0.1:8000/docs
+Tarayıcı testleri gerçek API üzerinde çalışır. [Playwright test kılavuzu](../docs/testing.md)
 
 ## 7. API İletişimi
 
@@ -158,12 +103,12 @@ Desteklenen API işlemleri:
 | PATCH | /books/{id} |
 | GET | /copies |
 | POST | /copies |
-| GET | /copies/by-barcode/{barcode} |
+| GET | /copies/by-barcode?barcode={barcode} |
 | PATCH | /copies/{id}/rfid |
 | GET | /members |
 | POST | /members |
 | PATCH | /members/{id} |
-| GET | /members/by-card/{uid} |
+| GET | /members/by-card?card_uid={uid} |
 | GET | /loans |
 | POST | /loans/borrow |
 | POST | /loans/return |

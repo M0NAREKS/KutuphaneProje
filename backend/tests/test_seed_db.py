@@ -199,3 +199,13 @@ def test_seed_cli_uses_env_file_and_is_repeatable(test_env_file: Path, test_sett
     borrowed = datetime.fromisoformat(loan["borrowed_at"])
     due = datetime.fromisoformat(loan["due_at"])
     assert (due - borrowed).days == 14
+
+
+def test_seed_cli_uses_configured_device_id(test_env_file: Path, test_settings: Settings) -> None:
+    settings_text = test_env_file.read_text(encoding="utf-8")
+    test_env_file.write_text(settings_text.replace("GATE_01", "SIDE_GATE"), encoding="utf-8")
+
+    seed_db_script.main(["--env-file", str(test_env_file)])
+
+    with open_connection(test_settings.database_path) as conn:
+        assert [row["id"] for row in conn.execute("SELECT id FROM devices")] == ["SIDE_GATE"]

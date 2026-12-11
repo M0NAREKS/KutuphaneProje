@@ -1,5 +1,7 @@
 """Aşama 2: üye uçları (docs/test-scenarios.md CR-13…CR-17)."""
 
+from urllib.parse import quote
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -102,6 +104,20 @@ def test_get_member_by_card_trims_uid(client: TestClient) -> None:
 
 def test_get_member_by_unknown_card_returns_404(client: TestClient) -> None:  # CR-17
     assert client.get(f"{MEMBERS}/by-card/NOPE").status_code == 404
+
+
+@pytest.mark.parametrize("card_uid", ["SECTION/A", ".."])
+def test_lookup_member_with_reserved_url_characters(client: TestClient, card_uid: str) -> None:
+    created = client.post(MEMBERS, json={"full_name": "Yeni Üye", "card_uid": card_uid, "is_active": True})
+    assert created.status_code == 201
+
+    response = client.get(f"{MEMBERS}/by-card", params={"card_uid": card_uid})
+    assert response.status_code == 200
+    assert response.json() == created.json()
+    if "/" in card_uid:
+        response = client.get(f"{MEMBERS}/by-card/{quote(card_uid, safe='')}")
+        assert response.status_code == 200
+        assert response.json() == created.json()
 
 
 def test_member_has_no_delete_endpoint(client: TestClient) -> None:  # CR-18
