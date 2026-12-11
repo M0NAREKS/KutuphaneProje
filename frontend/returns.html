@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>İade İşlemleri - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html" class="active"
+                   aria-current="page">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <h1>Kitap İade İşlemleri</h1>
+
+                <p>Ödünç alınan kitapların iade işlemlerini gerçekleştiriniz.</p>
+
+                <p id="page-status" role="status"></p>
+
+            </header>
+
+            <!-- Kitap sorgulama -->
+
+            <section class="content-card">
+
+                <h2>1. Kitap Sorgulama</h2>
+
+                <form id="return-lookup-form">
+
+                    <label for="return-barcode">
+                        Kitap Barkodu
+                    </label>
+
+                    <input type="text"
+                           id="return-barcode"
+                           placeholder="Örn. BK0002"
+                           required>
+
+                    <button type="submit"
+                            class="btn-primary">
+                        Kitabı Sorgula
+                    </button>
+
+                </form>
+
+                <div id="return-copy-result"
+                     class="lookup-result"
+                     aria-live="polite">
+
+                    Henüz kitap sorgulanmadı.
+
+                </div>
+
+            </section>
+
+            <!-- Aktif ödünç bilgileri -->
+
+            <section class="content-card">
+
+                <h2>2. Ödünç Bilgileri</h2>
+
+                <div id="return-loan-details"
+                     aria-live="polite">
+
+                    Kitap sorgulandıktan sonra ödünç
+                    bilgileri burada gösterilecektir.
+
+                </div>
+
+            </section>
+
+            <!-- İade onayı -->
+
+            <section class="content-card">
+
+                <h2>3. İade Onayı</h2>
+
+                <div class="loan-summary">
+
+                    <p id="return-summary">
+                        İade edilecek kitabı sorgulayınız.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="return-button"
+                        class="btn-primary"
+                        disabled>
+
+                    İadeyi Onayla
+
+                </button>
+
+                <button type="button"
+                        id="return-clear"
+                        class="btn-secondary">
+
+                    İşlemi Temizle
+
+                </button>
+
+                <div id="return-result"
+                     class="lookup-result"
+                     role="status"></div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/returns.js"></script>
+
+</body>
+</html>

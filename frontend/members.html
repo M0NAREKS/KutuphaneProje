@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Üye Yönetimi - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html" class="active"
+                   aria-current="page">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <h1>Üye Yönetimi</h1>
+
+                <p>Kütüphane üyelerini görüntüle ve yönet.</p>
+
+                <p id="page-status" role="status">
+                    Üyeler yükleniyor...
+                </p>
+
+            </header>
+
+            <!-- Üye ekleme formu -->
+
+            <section class="content-card">
+
+                <h2 id="member-form-title">Yeni Üye Ekle</h2>
+
+                <form id="member-form">
+
+                    <label for="full-name">Ad Soyad</label>
+
+                    <input type="text" id="full-name"
+                           placeholder="Üyenin adı ve soyadı"
+                           required>
+
+                    <label for="card-uid">Kart Kodu</label>
+
+                    <input type="text" id="card-uid"
+                           placeholder="Örn. MEM0004"
+                           required>
+
+                    <label class="checkbox-field">
+
+                        <input type="checkbox"
+                               id="is-active" checked>
+
+                        Aktif üye
+
+                    </label>
+
+                    <button type="submit"
+                            class="btn-primary"
+                            id="save-member">
+                        Üye Ekle
+                    </button>
+
+                    <button type="button"
+                            class="btn-secondary"
+                            id="cancel-member-edit"
+                            hidden>
+                        Düzenlemeyi İptal Et
+                    </button>
+
+                </form>
+
+            </section>
+
+            <p id="form-message" role="status"></p>
+
+            <!-- Üye listesi -->
+
+            <section class="content-card">
+
+                <h2>Üye Listesi</h2>
+
+                <div class="search-area">
+
+                    <label for="member-search">Üye Ara</label>
+
+                    <input type="search" id="member-search"
+                           placeholder="Ad soyad veya kart kodu">
+
+                </div>
+
+                <p id="member-count" class="result-count"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Ad Soyad</th>
+                                <th>Kart Kodu</th>
+                                <th>Durum</th>
+                                <th>İşlemler</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="member-list">
+                            <tr>
+                                <td colspan="5">
+                                    Üyeler yükleniyor...
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Üyenin ödünç aldığı kitaplar -->
+
+            <section class="content-card">
+
+                <h2>Aktif Ödünçler</h2>
+
+                <div id="member-loans" aria-live="polite">
+                    Ödünçlerini görüntülemek için bir üye seçiniz.
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/members.js"></script>
+
+</body>
+</html>

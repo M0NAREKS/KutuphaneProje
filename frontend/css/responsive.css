@@ -1,0 +1,75 @@
+
+/* Orta büyüklükte ekranlar */
+
+@media (max-width: 1100px) {
+    .dashboard {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Küçük ekranlar */
+
+@media (max-width: 768px) {
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .sidebar nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .main-content {
+        padding: 16px;
+    }
+}
+
+/* Telefon ekranları */
+
+@media (max-width: 480px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card,
+    .content-card {
+        padding: 16px;
+    }
+}
+@media (max-width: 1100px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 768px) {
+
+    .device-stats,
+    .hardware-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .device-detail {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+@media (max-width: 1100px) {
+
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 480px) {
+
+    .date-parts {
+        grid-template-columns: 1fr;
+    }
+
+    .date-filter-card {
+        padding: 12px;
+    }
+}

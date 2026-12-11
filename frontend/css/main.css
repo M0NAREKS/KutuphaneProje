@@ -1,0 +1,123 @@
+
+/* Projenin ortak renkleri */
+
+:root {
+    --sidebar-color: #0F172A;
+    --primary-color: #2563EB;
+    --background-color: #F8FAFC;
+    --card-color: #FFFFFF;
+    --text-color: #0F172A;
+    --muted-color: #64748B;
+    --border-color: #E2E8F0;
+    --success-color: #16A34A;
+    --danger-color: #DC2626;
+    --warning-color: #D97706;
+}
+
+/* Varsayılan boşlukları sıfırlama */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Genel sayfa özellikleri */
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    line-height: 1.5;
+}
+
+/* Ana sayfa yerleşimi */
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sol menü */
+
+.sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background-color: var(--sidebar-color);
+    color: white;
+    padding: 24px 16px;
+}
+
+/* Logo bölümü */
+
+.logo {
+    margin-bottom: 32px;
+    padding: 8px;
+}
+
+.logo h2 {
+    font-size: 23px;
+    color: white;
+}
+
+.logo p {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: 4px;
+}
+
+/* Menü bağlantıları */
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar nav a {
+    display: block;
+    text-decoration: none;
+    color: #CBD5E1;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+/* Fare menünün üzerine geldiğinde */
+
+.sidebar nav a:hover {
+    background-color: #1E293B;
+    color: white;
+}
+
+/* Seçili menü */
+
+.sidebar nav a.active {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+/* Ana içerik alanı */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 24px;
+}
+
+/* Sayfa başlığı */
+
+.topbar {
+    margin-bottom: 24px;
+}
+
+.topbar h1 {
+    font-size: 28px;
+}
+
+.topbar p {
+    color: var(--muted-color);
+    font-size: 14px;
+    margin-top: 6px;
+}

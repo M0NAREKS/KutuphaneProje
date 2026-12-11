@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Akıllı Kütüphane Sistemi</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html" class="active" aria-current="page">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <!-- Ana içerik -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <h1>Ana Panel</h1>
+                <p>Kütüphane sistemine genel bakış</p>
+
+                <p id="page-status" role="status">
+                    Veriler yükleniyor...
+                </p>
+</header>
+
+            <!-- İstatistik kartları -->
+            <section class="dashboard">
+
+                <div class="stat-card">
+                    <h3>Toplam Kitap</h3>
+                    <p id="total-copies">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Aktif Ödünç</h3>
+                    <p id="active-loans">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Aktif Üye</h3>
+                    <p id="active-members">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Reddedilen Kontrol</h3>
+                    <p id="denied-events">—</p>
+                </div>
+
+            </section>
+
+            <!-- Cihaz durumu -->
+            <section class="content-card">
+
+                <h2>Cihaz Durumu</h2>
+
+                <p>
+                    Çevrimiçi cihaz:
+                    <span id="online-devices">—</span> /
+                    <span id="total-devices">—</span>
+                </p>
+
+                <div id="device-status">
+                    Henüz veri alınmadı.
+                </div>
+
+            </section>
+
+            <!-- RFID olayları -->
+            <section class="content-card">
+
+                <h2>Son RFID Olayları</h2>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Saat</th>
+                                <th>Kitap</th>
+                                <th>Karar</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="event-list">
+                            <tr>
+                                <td colspan="3">
+                                    Henüz veri alınmadı.
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+    <script type="module" src="js/dashboard.js"></script>
+
+</body>
+</html>

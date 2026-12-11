@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cihaz Yönetimi - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html" class="active"
+                   aria-current="page">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <h1>Cihaz Yönetimi</h1>
+
+                <p>RFID cihazlarının bağlantı durumunu takip ediniz.</p>
+
+                <p id="page-status" role="status">
+                    Cihaz bilgileri yükleniyor...
+                </p>
+
+            </header>
+
+            <!-- Cihaz istatistikleri -->
+
+            <section class="device-stats">
+
+                <div class="stat-card">
+                    <h3>Toplam Cihaz</h3>
+                    <p id="device-total">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Çevrimiçi Cihaz</h3>
+                    <p id="device-online"
+                       class="status-success">—</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Çevrimdışı Cihaz</h3>
+                    <p id="device-offline"
+                       class="status-danger">—</p>
+                </div>
+
+            </section>
+
+            <!-- Cihaz listesi -->
+
+            <section class="content-card">
+
+                <h2>Bağlı Cihazlar</h2>
+
+                <p id="device-update-time">
+                    Henüz veri alınmadı.
+                </p>
+
+                <div id="device-list">
+
+                    <p>Cihazlar yükleniyor...</p>
+
+                </div>
+
+            </section>
+
+            <!-- Donanım bilgileri -->
+
+            <section class="content-card">
+
+                <h2>Planlanan Donanım Bilgileri</h2>
+
+                <div class="hardware-grid">
+
+                    <div class="hardware-item">
+                        <h3>Kontrol Ünitesi</h3>
+                        <p>Raspberry Pi 4</p>
+                    </div>
+
+                    <div class="hardware-item">
+                        <h3>RFID Okuyucu</h3>
+                        <p>RGM6001 UHF</p>
+                    </div>
+
+                    <div class="hardware-item">
+                        <h3>RFID Anteni</h3>
+                        <p>ANT6060</p>
+                    </div>
+
+                    <div class="hardware-item">
+                        <h3>İletişim</h3>
+                        <p>REST API / JSON</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="content-card">
+
+                <h2>Bağlantı İzleme</h2>
+
+                <p>
+                    Cihaz bilgileri her 5 saniyede
+                    otomatik olarak güncellenir.
+                </p>
+
+                <p>
+                    Bağlantı kesildiğinde son alınan
+                    bilgiler eski veri olarak işaretlenir.
+                </p>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/devices.js"></script>
+
+</body>
+</html>
