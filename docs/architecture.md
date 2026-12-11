@@ -1,0 +1,203 @@
+# Mimari — Akıllı Kütüphane Sistemi v0.1
+
+Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-contract.md`, testler için `docs/test-scenarios.md`.
+
+## 1. Genel bakış
+
+```
+┌──────────────────┐   HTTP/JSON   ┌──────────────────────┐   HTTP/JSON   ┌──────────────────────┐
+│  Yönetim paneli  │ ────────────▶ │    Merkezi sunucu    │ ◀──────────── │     Kapı servisi     │
+│  HTML / CSS / JS │  (loopback)   │  FastAPI + SQLite    │  (yerel ağ,   │ Raspberry Pi 4/Python│
+│   3. kişi        │               │   1. kişi (backend)  │  X-Device-Key)│   2. kişi            │
+└──────────────────┘               └──────────────────────┘               └──────────────────────┘
+        Görevli bilgisayarı (aynı makine, aynı origin)                         Kapıdaki cihaz
+```
+
+- Görevli bilgisayarında FastAPI sunucusu ve SQLite veritabanı çalışır; yönetim paneli aynı sunucudan, aynı origin
+  üzerinden servis edilir.
+- Kapıda Raspberry Pi 4 üzerinde Python kontrol servisi çalışır; RFID okur, LED/buzzer sürer.
+- **Temel kural:** Ana bilgisayar karar verir, Raspberry Pi kararı uygular.
+- RFID etiketi fiziksel kitabın (kopyanın) kimliğidir. Ödünç durumu etikete **yazılmaz**; tek doğruluk kaynağı
+  merkezi veritabanıdır. Ayrı bir izin tablosu da yoktur: karar her seferinde `loans` tablosundan türetilir.
+- Tek antenle fiziksel geçiş veya geçiş yönü kesin olarak tespit edilemez; sistem yalnızca okunan etiketleri değerlendirir.
+
+### Sorumluluklar
+
+| Bileşen | Sorumlu | Dal |
+|---|---|---|
+| FastAPI + SQLite, ödünç ve geçiş kararı | 1. kişi / Backend | `feature/backend` |
+| Python, RFID okuma ve LED/buzzer kontrolü | 2. kişi / Raspberry Pi | `feature/gate-controller` |
+| Tarayıcı ekranları, API kullanımı | 3. kişi / Frontend | `feature/frontend` |
+
+v0.1 donanımsız çalışır: gerçek okuyucu, GPIO, RF güç ayarı ve mekanik kapı bu sürümün şartı değildir
+(cihaz `reader_mode = MOCK` ile çalışabilir).
+
+## 2. Backend katmanları
+
+```
+HTTP isteği
+   │
+   ▼
+routers/        HTTP katmanı: yol, durum kodu, erişim kontrolü (loopback / cihaz anahtarı)
+   │
+   ▼
+schemas/        Pydantic modelleri: giriş doğrulaması ve yanıt biçimi
+   │
+   ▼
+services/       İş kuralları: loan_service (ödünç/iade), gate_service (EPC normalleştirme, karar)
+   │
+   ▼
+repositories/   SQL erişimi — yalnız parametreli sorgular
+   │
+   ▼
+database.py     Bağlantı, transaction, PRAGMA foreign_keys=ON  ──▶  backend/data/*.db (SQLite)
+```
+
+- Router'lar SQL yazmaz; repository'ler HTTP bilmez. İş kuralı yalnız `services/` içinde yaşar.
+- Hatalar servis katmanında anlamlı istisnalarla üretilir, router katmanında sözleşmedeki HTTP kodlarına çevrilir.
+
+### Klasör yapısı
+
+```
+backend/
+  app/
+    main.py            Uygulama, router kaydı, frontend statik servisi (API yollarından sonra)
+    config.py          .env yükleme (konumu açıkça belirlenmiş: backend/.env)
+    database.py        Bağlantı ve transaction yönetimi
+    security.py        Loopback kontrolü, cihaz anahtarı doğrulaması
+    dependencies.py    İstek başına veritabanı bağlantısı (FastAPI bağımlılığı)
+    errors.py          İş hataları (400/404/409) ve HTTP karşılıkları
+    epc.py             EPC normalleştirme (trim + büyük harf + hex kontrolü)
+    time_utils.py      UTC ISO 8601 zaman yardımcıları
+    schemas/           books, members, loans, devices, gate
+    routers/           books, members, loans, devices, gate
+    services/          loan_service.py, gate_service.py
+    repositories/      Tablo bazında SQL erişimi
+  scripts/
+    init_db.py         Tablo ve index oluşturma (tekrar çalıştırılabilir)
+    seed_db.py         Ortak örnek veriler + GATE_01 (tekrar çalıştırılabilir)
+  data/                SQLite dosyası (Git dışında)
+  tests/               Pytest testleri
+  requirements.txt     Sabitlenmiş sürümler
+  .env.example         DEVICE_ID=GATE_01, DEVICE_API_KEY=replace_with_local_key
+  README.md            Kurulum ve çalıştırma (Türkçe)
+docs/
+  architecture.md, api-contract.md, test-scenarios.md
+```
+
+Tüm paket klasörlerinde `__init__.py` bulunur; modüller depo kökünden `python -m backend.…` ile çalıştırılır.
+
+## 3. Veri modeli
+
+```
+books 1 ───< book_copies 1 ───< loans >─── 1 members
+                                     
+devices 1 ───< gate_events
+```
+
+| Tablo | Alanlar ve kurallar |
+|---|---|
+| `books` | `id` INTEGER PK; `title` TEXT NOT NULL; `author` TEXT NOT NULL; `isbn` TEXT NULL |
+| `book_copies` | `id` INTEGER PK; `book_id` FK → `books.id`; `barcode` TEXT UNIQUE NOT NULL; `rfid_epc` TEXT UNIQUE NULL |
+| `members` | `id` INTEGER PK; `full_name` TEXT NOT NULL; `card_uid` TEXT UNIQUE NOT NULL; `is_active` BOOLEAN NOT NULL |
+| `loans` | `id` INTEGER PK; `copy_id` FK → `book_copies.id`; `member_id` FK → `members.id`; `borrowed_at`, `due_at` UTC TEXT; `returned_at` UTC TEXT NULL |
+| `devices` | `id` TEXT PK; `name` TEXT; `last_seen_at` UTC TEXT NULL; `reader_mode` TEXT (`MOCK`/`REAL`) |
+| `gate_events` | `event_id` TEXT PK; `device_id` FK → `devices.id`; `tags_json`, `results_json` TEXT; `decision` TEXT; `reason` TEXT NULL; `observed_at`, `received_at` UTC TEXT |
+
+Veri bütünlüğü kuralları:
+
+- **ISBN** bir yayın kimliğidir, benzersiz değildir; aynı kitabın birden fazla fiziksel kopyası olabilir.
+- **Barkod** ve **EPC** kopya bazında benzersizdir ve metin olarak tutulur (baştaki sıfırlar korunur).
+- **Tek aktif ödünç** veritabanı düzeyinde garanti edilir:
+
+  ```sql
+  CREATE UNIQUE INDEX IF NOT EXISTS one_active_loan
+  ON loans(copy_id) WHERE returned_at IS NULL;
+  ```
+
+- Kopyanın ödünç durumu (`is_borrowed`) saklanmaz; aktif ödünç kaydından türetilir.
+- Cihazın çevrimiçi durumu (`is_online`) saklanmaz; `last_seen_at` ve sunucu saatinden hesaplanır.
+- Dashboard sayıları her istekte veritabanından hesaplanır.
+- Her bağlantıda `PRAGMA foreign_keys=ON` çalıştırılır.
+- Zaman damgaları UTC ISO 8601 metni olarak saklanır (`2026-12-01T15:00:00Z`).
+
+## 4. Ana akışlar
+
+### 4.1 Ödünç alma
+
+1. Görevli panelden üye ve kopyayı seçer → `POST /api/v1/loans/borrow`.
+2. `loan_service` bir transaction açar: üye ve kopya var mı (404), üye aktif mi (400), aktif ödünç var mı (409).
+3. `borrowed_at` = şimdi (UTC), `due_at` = +14 gün ile kayıt eklenir. Eşzamanlı istekte UNIQUE index ihlali 409'a çevrilir.
+4. Değişiklik bir sonraki kapı sorgusuna anında yansır.
+
+İade aynı şekilde: aktif kaydın `returned_at` alanı doldurulur; kopya için kapı izni kalkar.
+
+### 4.2 Kapı kontrolü
+
+```
+Pi                               Sunucu
+ │  RFID okuma (EPC listesi)
+ │── POST /gate/verify ─────────▶ gate_service: normalize + tekilleştir
+ │                                 her EPC → kopya + aktif ödünç sorgusu
+ │                                 öncelik DENY > REVIEW > ALLOW
+ │◀──────── karar + sonuçlar ────  (veritabanına yazmaz)
+ │  LED/buzzer ile kararı uygula
+ │── POST /gate/events ─────────▶ olayı kaydet (event_id = request_id)
+ │◀──── saved / duplicate ──────  aynı gövde: duplicate, farklı gövde: 409
+```
+
+- `verify` yalnız karar döndürür; kayıt `events` ucuyla ayrı yapılır. Böylece Pi, bağlantı koptuğunda yerel olarak
+  biriktirdiği olayları sonradan değişmeden tekrar gönderebilir; tekrar gönderim yalnız kayıt işlemidir.
+- Bağlantı yokken Pi eski kararları kullanarak onay vermez; `ERROR` (`API_UNAVAILABLE`) üretir.
+
+### 4.3 Heartbeat
+
+Pi her 10 saniyede `POST /devices/heartbeat` gönderir. Sunucu `last_seen_at` değerini kendi UTC saatiyle günceller.
+Son heartbeat 30 saniyeden eskiyse veya hiç gelmemişse cihaz çevrim dışıdır.
+
+## 5. Güvenlik modeli
+
+| Uç sınıfı | Kontrol |
+|---|---|
+| `GET /health` | Açık (LAN dahil). |
+| Görevli uçları | İstemci adresi `127.0.0.1` veya `::1` değilse 403. Proxy başlıkları dikkate alınmaz (`--no-proxy-headers`). |
+| Cihaz uçları | `X-Device-Key` = `.env` anahtarı, gövdedeki `device_id` = anahtarın cihazı ve cihaz `devices` tablosunda kayıtlı; aksi halde 401. |
+
+- Anahtar `backend/.env` içinde tutulur, Git'e girmez; Pi geliştiricisine özel kanaldan iletilir.
+- Tüm SQL parametreli sorgularla çalışır.
+- v0.1 yalnız izole yerel ağ, test verisi ve HTTP içindir. Gerçek kullanım öncesi HTTPS ve görevli kimlik doğrulaması gerekir.
+- LAN testinde sunucu `--host 0.0.0.0 --no-proxy-headers` ile çalıştırılır ve işletim sistemi güvenlik duvarı özel ağla sınırlanır.
+
+## 6. Yapılandırma ve çalıştırma
+
+`backend/.env` (şablon: `backend/.env.example`):
+
+```
+DEVICE_ID=GATE_01
+DEVICE_API_KEY=replace_with_local_key
+```
+
+Uygulama `.env` dosyasını çalışma dizinine göre değil, açıkça belirlenmiş konumdan (`backend/.env`) okur.
+
+Depo kökünden (Windows PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+python -m backend.scripts.init_db
+python -m backend.scripts.seed_db
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+python -m pytest backend/tests
+```
+
+API dokümanı: `http://127.0.0.1:8000/docs`. Frontend dizini (depo kökünde `frontend/`, 3. kişinin alanı) API
+yollarından **sonra** kök adrese bağlanır; `/api/v1` ve `/docs` yollarıyla çakışmaz. Klasör yoksa sunucu yalnız API
+olarak çalışır. Beklenmeyen hatalar istemciye ayrıntı vermeden `500 {"detail": "Internal server error"}` döner;
+ayrıntı sunucu loguna yazılır.
+
+## 7. Kapsam dışı (v0.1)
+
+- Gerçek RFID okuyucu sürücüsü, GPIO, RF güç ayarı, mekanik kapı (Pi tarafı / sonraki sürüm).
+- Silme uçları, sunucu tarafı arama ve sayfalama (`gate/events` filtreleri hariç).
+- Görevli kullanıcı girişi, HTTPS, çoklu cihaz anahtarı yönetimi.
