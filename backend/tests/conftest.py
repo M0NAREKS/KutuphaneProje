@@ -7,6 +7,7 @@ Sunucu saati `clock` fixture'ı ile sabitlenir; testler zamanı elle ilerletebil
 """
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -15,14 +16,14 @@ from fastapi.testclient import TestClient
 
 from backend.app.config import Settings, get_settings, load_settings
 from backend.app.dependencies import get_now
-from backend.app.main import app
+from backend.app.main import app, create_app
 from backend.scripts.seed_db import seed_db
 
 SEED_TIME = datetime(2026, 12, 1, 15, 0, 0, tzinfo=UTC)
 TEST_START_TIME = datetime(2026, 12, 2, 10, 0, 0, tzinfo=UTC)
 
 TEST_DEVICE_ID = "GATE_01"
-TEST_DEVICE_API_KEY = "test-device-key-not-secret"
+TEST_DEVICE_API_KEY = "ba12" * 16
 DEVICE_HEADERS = {"X-Device-Key": TEST_DEVICE_API_KEY}
 
 # Görevli istekleri loopback'ten, Pi istekleri yerel ağdan gelir.
@@ -49,6 +50,7 @@ def test_env_file(tmp_path: Path) -> Path:
     env_file.write_text(
         f"DEVICE_ID={TEST_DEVICE_ID}\n"
         f"DEVICE_API_KEY={TEST_DEVICE_API_KEY}\n"
+        "STAFF_AUTH_MODE=development\n"
         f"DATABASE_PATH={database_path}\n",
         encoding="utf-8",
     )
@@ -84,14 +86,17 @@ def _overrides(seeded_settings: Settings, clock: FakeClock) -> Iterator[None]:
 @pytest.fixture
 def client(_overrides: None) -> Iterator[TestClient]:
     """Ana bilgisayarın kendisinden (loopback) gelen istekleri taklit eden istemci."""
-    with TestClient(app, client=LOOPBACK_CLIENT) as test_client:
+    with TestClient(app, base_url="http://127.0.0.1", client=LOOPBACK_CLIENT) as test_client:
         yield test_client
 
 
 @pytest.fixture
-def lan_client(_overrides: None) -> Iterator[TestClient]:
+def lan_client(seeded_settings: Settings, clock: FakeClock) -> Iterator[TestClient]:
     """Yerel ağdaki başka bir makineden (ör. Raspberry Pi) gelen istekleri taklit eden istemci."""
-    with TestClient(app, client=LAN_CLIENT) as test_client:
+    lan_app = create_app(frontend_dir=None)
+    lan_app.dependency_overrides[get_settings] = lambda: replace(seeded_settings, staff_auth_mode="secure")
+    lan_app.dependency_overrides[get_now] = lambda: clock.now
+    with TestClient(lan_app, base_url="https://192.168.1.5", client=LAN_CLIENT) as test_client:
         yield test_client
 
 
@@ -101,7 +106,7 @@ def make_client(_overrides: None) -> Iterator[Callable[[str], TestClient]]:
     clients: list[TestClient] = []
 
     def factory(host: str) -> TestClient:
-        test_client = TestClient(app, client=(host, 50000))
+        test_client = TestClient(app, base_url="http://127.0.0.1", client=(host, 50000))
         clients.append(test_client)
         return test_client
 

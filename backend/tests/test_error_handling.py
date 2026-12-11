@@ -33,7 +33,8 @@ def test_database_without_schema_returns_json_500(test_env_file: Path, tmp_path:
     app = create_app(frontend_dir=None)
     app.dependency_overrides[get_settings] = lambda: settings
 
-    with TestClient(app, raise_server_exceptions=False, client=("127.0.0.1", 50000)) as client:
+    with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False,
+                    client=("127.0.0.1", 50000)) as client:
         response = client.get("/api/v1/books")
 
     assert response.status_code == 500

@@ -23,6 +23,7 @@ def register_device(conn: sqlite3.Connection, device_id: str) -> bool:
 
 def record_heartbeat(conn: sqlite3.Connection, device_id: str, last_seen_at: str, reader_mode: str) -> None:
     conn.execute(
-        "UPDATE devices SET last_seen_at = ?, reader_mode = ? WHERE id = ?",
-        (last_seen_at, reader_mode, device_id),
+        "UPDATE devices SET last_seen_at = ?, reader_mode = ? "
+        "WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at <= ?)",
+        (last_seen_at, reader_mode, device_id, last_seen_at),
     )

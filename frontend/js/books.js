@@ -368,6 +368,15 @@ async function runMutation(action) {
             false
         );
 
+        if (error.status === 0) {
+            ready = false;
+            bookList.classList.add("stale-data");
+            showPageStatus(
+                "Kayıt sonucu belirsiz. Sayfayı yeniden yükleyip listeyi kontrol ediniz.",
+                "status-warning"
+            );
+        }
+
         console.error(error);
 
     } finally {

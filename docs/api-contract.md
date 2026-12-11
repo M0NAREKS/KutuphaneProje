@@ -1,4 +1,4 @@
-# API Sözleşmesi — Akıllı Kütüphane Sistemi v0.1
+# API Sözleşmesi — Akıllı Kütüphane Sistemi v0.1.1
 
 Bu belge Windows görevli uygulaması, Raspberry Pi kapı denetleyicisi ve tarayıcı arayüzü arasındaki sözleşmeyi tanımlar.
 Kaynak: `docs/01_Backend_ve_Veritabani.pdf` sayfa 5–9 ve ekip kararları (bkz. [Ekip kararları](#ekip-kararları)).
@@ -19,7 +19,7 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 | URL parametreleri | İstemci yol ve sorgu parametrelerinde `encodeURIComponent` kullanır. |
 | Arama/filtre | v0.1'de (aşağıda belirtilenler dışında) arama ve basit filtreler frontend tarafında yapılır. |
 | Silme | v0.1'de hiçbir kaynak için silme (`DELETE`) ucu yoktur. |
-| API dokümanı | Sunucu çalışırken `http://127.0.0.1:8000/docs` adresinde. |
+| API dokümanı | Geliştirme profili için yerel `/docs`. Güvenli profilde HTTPS üzerinden yerel `/openapi.json`. |
 
 ## 2. Erişim ve güvenlik
 
@@ -29,7 +29,7 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 |---|---|---|
 | **Açık** | `GET /health` | Herkes (loopback ve LAN). Pi bağlantı kontrolü için kullanır. |
 | **Görevli (staff)** | Bölüm 4'teki tüm uçlar (`/health` hariç) | Yalnızca ana bilgisayarın loopback bağlantısı: istemci adresi `127.0.0.1` veya `::1`. Başka adresten gelen istek → **403** (gövde doğrulamasından önce; geçersiz gövdede de 403). |
-| **Cihaz (device)** | `POST /gate/verify`, `POST /gate/events`, `POST /devices/heartbeat` | Her adresten (loopback veya LAN), ancak geçerli `X-Device-Key` başlığıyla. |
+| **Cihaz (device)** | `POST /gate/verify`, `POST /gate/events`, `POST /devices/heartbeat` | Güvenli profilde doğrudan HTTPS ve geçerli `X-Device-Key` ile. Geliştirme profilinde yalnız loopback üzerinden. |
 
 ### Cihaz kimlik doğrulaması
 
@@ -46,7 +46,19 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 - Anahtar karşılaştırması büyük/küçük harfe duyarlıdır ve sabit sürelidir.
 - Sunucu, LAN testinde `--no-proxy-headers` ile çalışır; `X-Forwarded-For` gibi başlıklar istemci adresi olarak kabul edilmez.
 
-> v0.1 yalnızca izole yerel ağ, test verisi ve düz HTTP içindir. Gerçek kullanım öncesi HTTPS ve görevli kimlik doğrulaması gerekir.
+Güvenli cihaz anahtarı `secrets.token_hex(32)` ile üretilmiş 64 onaltılık karakterdir. Birden fazla `X-Device-Key` başlığı kabul edilmez. [Dağıtım ve TLS ayarları](install-windows.md)
+
+### Görevli oturumu
+
+Görevli paneli, API ve giriş uçları yalnız loopback bağlantısı ve yerel `Host` kabul eder. Çapraz origin istekleri reddedilir. `STAFF_AUTH_MODE=development` yerel test verileriyle oturumsuz çalışır. Güvenli profilde doğrudan HTTPS ve geçerli oturum gerekir.
+
+| Yöntem ve yol | İstek ve yanıt |
+|---|---|
+| `GET /api/v1/auth/session` | `200` ile `mode`, `authenticated`, `username`, `csrf_token`. Oturum açılmadan `username` ve `csrf_token` alanları `null`. |
+| `POST /api/v1/auth/login` | JSON `username` ve `password`. Başarılı giriş `200`, oturum durumu ve `Secure`, `HttpOnly`, `SameSite=Strict` çerezi döndürür. Başarısız kimlik bilgileri `401`. |
+| `POST /api/v1/auth/logout` | Oturum çerezi ve `X-CSRF-Token` gerekir. `204` döner ve oturumu iptal eder. |
+
+Oturum 8 saat sonra sona erer. Güvenli profilde değişiklik istekleri `X-CSRF-Token` başlığını oturum bilgisinden alır. Çerez olmadan görevli API istekleri `401`, eksik veya geçersiz CSRF başlığıyla yapılan değişiklik istekleri `403` döner. 60 saniye içinde en fazla 8 giriş denemesi yapılabilir. Sınır aşıldığında `429` ve `Retry-After` döner.
 
 ## 3. Hata davranışı
 
@@ -57,8 +69,11 @@ Sözleşmede değişiklik ancak üç kişinin onayıyla yapılır.
 | 403 | Yetkisiz erişim (görevli ucuna loopback dışından istek). |
 | 404 | Kayıt bulunamadı. |
 | 409 | Çakışma (benzersizlik ihlali, aktif ödünç çakışması, aynı `event_id` ile farklı gövde vb.). |
+| 413 | İstek gövdesi boyut sınırını aşıyor. Genel sınır 256 KiB, giriş sınırı 4 KiB. |
 | 422 | Geçersiz veri (şema, tip, boş zorunlu alan, geçersiz EPC, geçersiz UUID vb.). |
+| 429 | Giriş denemesi sınırı. `Retry-After` başlığı bulunur. |
 | 500 | Sunucu hatası. |
+| 503 | Geçici SQLite kilit çakışması. `Retry-After` başlığı bulunur. |
 
 Hata gövdesi FastAPI biçimindedir ve her zaman `detail` alanını içerir:
 
@@ -66,7 +81,7 @@ Hata gövdesi FastAPI biçimindedir ve her zaman `detail` alanını içerir:
 {"detail": "Member is not active"}
 ```
 
-422 yanıtlarında `detail` bir doğrulama listesidir:
+Şema doğrulama hatasında `detail` konum, mesaj ve tip içerir. Ham girdi yanıt gövdesine eklenmez. Kimlik bilgisi biçim hatası sabit bir `detail` metni kullanır.
 
 ```json
 {"detail": [{"loc": ["body", "copy_id"], "msg": "Field required", "type": "missing"}]}
@@ -228,7 +243,7 @@ Aşağıdaki alan adları ve tipleri bağlayıcıdır.
 
 ## 6. Kapı (cihaz) uçları
 
-Ana sunucu adresi yapılandırmadan alınır: aynı PC'de `http://127.0.0.1:8000`, Pi'den örnek `http://192.168.1.100:8000`.
+Ana sunucu adresi yapılandırmadan alınır. Yerel geliştirmede `http://127.0.0.1:8000`, LAN'da örneğin `https://192.168.1.100:8000` kullanılır.
 Tüm cihaz POST isteklerinde `X-Device-Key` başlığı gönderilir ([Bölüm 2](#cihaz-kimlik-doğrulaması)).
 
 | Metot ve yol | Görev |
@@ -243,6 +258,7 @@ Tüm cihaz POST isteklerinde `X-Device-Key` başlığı gönderilir ([Bölüm 2]
 - Her EPC baştaki/sondaki boşluklardan arındırılır (trim) ve büyük harfe çevrilir.
 - Normalize edilmiş değer boşsa veya yalnız onaltılık (`0-9`, `A-F`) karakterlerden oluşmuyorsa istek **422** ile reddedilir.
 - EPC metin olarak işlenir; baştaki sıfırlar korunur.
+- EPC başına en fazla 256 karakter, doğrulama ve olay isteği başına en fazla 256 etiket kabul edilir.
 - Aynı kural `PATCH /copies/{id}/rfid` için de geçerlidir.
 
 ### 6.2 `POST /gate/verify`
@@ -339,7 +355,7 @@ yapılır (`received_at` hariç): `event_id` büyük/küçük harfe duyarsızdı
 `observed_at` yazımları (`15:10:00Z` ve `18:10:00+03:00`) aynı kabul edilir. Tekrar gönderimde ilk kaydın `received_at`
 değeri korunur.
 
-Gate istemcisi olay gövdesini yerel SQLite kuyruğunda saklar. Ağ ve sunucu hatalarında, bozuk onay yanıtında veya hatalı cihaz kimlik bilgilerinde olay beklemede kalır. HTTP 409 ve 422 alan olaylar inceleme için yerel veritabanında `FAILED` durumuna alınır.
+Gate istemcisi olay gövdesini yerel SQLite kuyruğunda saklar. Ağ ve sunucu hatalarında, bozuk onay yanıtında veya hatalı cihaz kimlik bilgilerinde olay beklemede kalır. HTTP 409, 413 ve 422 alan olaylar inceleme için yerel veritabanında `FAILED` durumuna alınır.
 
 ### 6.4 `POST /devices/heartbeat`
 
@@ -351,6 +367,7 @@ Yanıt `200` `{"ok": true}`.
 
 - `reader_mode` ∈ `MOCK`, `REAL` → aksi halde 422.
 - Sunucu cihazın `last_seen_at` değerini **kendi UTC saatiyle** ve `reader_mode` değerini istektekiyle günceller.
+- Daha eski bir heartbeat yeni bir `last_seen_at` kaydının üzerine yazılmaz.
 - Kayıtsız cihaz → 401 (cihaz otomatik oluşturulmaz).
 - `is_online`: `last_seen_at` `null` değilse ve şu andan en fazla 30 saniye önceyse `true`. 30 saniyeden eskiyse veya `null` ise `false`.
   Sınır: tam 30 saniye → `true`, 31 saniye → `false` (zaman damgaları saniye hassasiyetindedir).

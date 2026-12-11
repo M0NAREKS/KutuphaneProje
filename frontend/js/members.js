@@ -297,6 +297,11 @@ memberForm.addEventListener("submit", async event => {
     } catch (error) {
 
         showMessage(error.message, false);
+        if (error.status === 0) {
+            ready = false;
+            memberList.classList.add("stale-data");
+            pageStatus.textContent = "Kayıt sonucu belirsiz. Sayfayı yeniden yükleyip listeyi kontrol ediniz.";
+        }
 
     } finally {
 

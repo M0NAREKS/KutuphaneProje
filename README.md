@@ -7,7 +7,7 @@ RFID etiketli fiziksel kitap kopyalarını, üyeleri, ödünçleri ve kapı olay
 | Windows 11 görevli bilgisayarı | FastAPI, SQLite, aynı origin üzerinden sunulan HTML/CSS/JS paneli | [Windows kılavuzu](docs/install-windows.md) |
 | Raspberry Pi 4 | Bağımsız Python kapı denetleyicisi, simüle okuyucu ve GPIO, yerel SQLite olay kuyruğu | [Raspberry Pi kılavuzu](docs/install-raspberry-pi.md) |
 
-WSL2 geliştirme ve test ortamıdır. Windows bileşenleri PowerShell üzerinden yerel olarak, kapı denetleyicisi Raspberry Pi OS üzerinde kendi sanal ortamında çalışır. v0.1.0 kapsamındaki cihaz akışı simülasyondur.
+WSL2 geliştirme ve test ortamıdır. Windows bileşenleri PowerShell üzerinden yerel olarak, kapı denetleyicisi Raspberry Pi OS üzerinde kendi sanal ortamında çalışır. v0.1.1 cihaz akışı simülasyondur. LAN kurulumunda HTTPS ve görevli hesabı kullanılır.
 
 ```text
 KutuphaneProje/
@@ -35,11 +35,11 @@ cp -n backend/.env.example backend/.env
 cp -n gate_controller/.env.example gate_controller/.env
 ```
 
-İki `.env` dosyasında aynı `DEVICE_ID=GATE_01` ve aynı gizli `DEVICE_API_KEY` değerini ayarlayın. Gate dosyasında `API_BASE_URL=http://127.0.0.1:8000` kullanın. Örnek veriyi yalnız deneme veritabanına yükleyin.
+Backend ayarlarında `STAFF_AUTH_MODE=development` kullanın. İki `.env` dosyasında aynı `DEVICE_ID=GATE_01` ve aynı gizli `DEVICE_API_KEY` değerini ayarlayın. Gate dosyasında `API_BASE_URL=http://127.0.0.1:8000` kullanın. Örnek veriyi yalnız deneme veritabanına yükleyin.
 
 ```bash
 .venv-backend/bin/python -m backend.scripts.seed_db
-.venv-backend/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+.venv-backend/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
 
 İkinci terminalde kapı denetleyicisini açın.
@@ -55,5 +55,6 @@ Görevli paneli [127.0.0.1:8000](http://127.0.0.1:8000/) üzerinde varsayılan o
 - [Mimari](docs/architecture.md)
 - [REST API sözleşmesi](docs/api-contract.md)
 - [Test kurulumu ve komutları](docs/testing.md)
+- [SQLite yedekleme ve yükseltme](docs/database-operations.md)
 - [Test senaryoları ve örnek EPC'ler](docs/test-scenarios.md)
 - [Sürüm notları](CHANGELOG.md)

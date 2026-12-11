@@ -22,6 +22,9 @@ export const USE_MOCK = useMockMode();
 // Ortak API adresi
 
 const API_BASE_URL = "/api/v1";
+const REQUEST_TIMEOUT_MS = 10000;
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+let staffSessionRequest;
 
 // HTTP hata kodlarının Türkçe açıklamaları
 
@@ -33,6 +36,7 @@ const HTTP_ERRORS = {
     404: "İstenen kayıt bulunamadı.",
     409: "Kayıt çakışması veya işlem kısıtlaması.",
     422: "Girilen bilgiler geçersiz.",
+    429: "Çok fazla giriş denemesi yapıldı. Bir süre sonra tekrar deneyiniz.",
     500: "Sunucuda beklenmeyen bir hata oluştu.",
     502: "Sunucudan geçersiz yanıt alındı.",
     503: "Sunucu şu anda hizmet veremiyor.",
@@ -173,69 +177,50 @@ function getErrorMessage(status, data) {
     return defaultMessage;
 }
 
-// Ortak API istek fonksiyonu
-
-async function request(path, options = {}) {
-
-    // Mock geliştirme ortamı
-
-    if (USE_MOCK) {
-
-        const { mockRequest } = await import("../mock/mock_api.js");
-        return await mockRequest(path, options);
-    }
-
-    // Gerçek FastAPI bağlantısı
-
+// Zaman sınırı, yanıt gövdesi okunana kadar geçerlidir.
+async function liveRequest(path, options = {}) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let response;
+    let data;
 
     try {
-
         response = await fetch(
             `${API_BASE_URL}${path}`,
             {
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "error",
                 ...options,
-
+                signal: controller.signal,
                 headers: {
                     "Content-Type": "application/json",
                     ...options.headers
                 }
             }
         );
-
-    } catch (error) {
-
-        // Sunucuya ulaşılamaması veya ağ hatası
-
-        throw createApiError(
-            0,
-            "Sunucuya bağlanılamadı. FastAPI sunucusunun çalıştığını ve bağlantınızı kontrol ediniz."
-        );
-    }
-
-    // JSON yanıtını okuma
-
-    let data;
-
-    try {
-
+        if (response.status === 204) {
+            return null;
+        }
         data = await response.json();
-
     } catch (error) {
-
-        if (!response.ok) {
-
+        if (controller.signal.aborted) {
+            throw createApiError(0, "Sunucu isteği zaman aşımına uğradı. İşlem sonucunu yeniden sorgulayınız.");
+        }
+        if (!response) {
             throw createApiError(
-                response.status,
-                getErrorMessage(response.status, null) +
-                " Sunucudan geçerli JSON alınamadı."
+                0,
+                "Sunucuya bağlanılamadı. FastAPI sunucusunun çalıştığını ve bağlantınızı kontrol ediniz."
             );
         }
-
         throw createApiError(
             response.status,
-            "Sunucudan geçerli JSON yanıtı alınamadı."
+            response.ok
+                ? "Sunucudan geçerli JSON yanıtı alınamadı."
+                : getErrorMessage(response.status, null)
         );
+    } finally {
+        clearTimeout(timeout);
     }
 
     // HTTP hata kontrolü
@@ -263,6 +248,70 @@ async function request(path, options = {}) {
     }
 
     return data;
+}
+
+export function getStaffSession({ refresh = false } = {}) {
+    if (refresh || !staffSessionRequest) {
+        const pending = liveRequest("/auth/session").catch(error => {
+            if (staffSessionRequest === pending) {
+                staffSessionRequest = undefined;
+            }
+            throw error;
+        });
+        staffSessionRequest = pending;
+    }
+    return staffSessionRequest;
+}
+
+export function loginStaff(username, password) {
+    return liveRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+    });
+}
+
+export function logoutStaff(csrfToken) {
+    return liveRequest("/auth/logout", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken }
+    });
+}
+
+export function requireStaffLogin() {
+    const next = window.location.pathname + window.location.search;
+    window.location.replace(`/login.html?${new URLSearchParams({ next })}`);
+}
+
+async function request(path, options = {}) {
+    if (USE_MOCK) {
+        const { mockRequest } = await import("../mock/mock_api.js");
+        return mockRequest(path, options);
+    }
+
+    try {
+        if (!READ_METHODS.has(options.method ?? "GET")) {
+            const session = await getStaffSession();
+            if (session.mode === "secure") {
+                if (!session.authenticated) {
+                    throw createApiError(401, "Oturumunuz sona erdi. Yeniden giriş yapınız.");
+                }
+                options = {
+                    ...options,
+                    headers: { ...options.headers, "X-CSRF-Token": session.csrf_token }
+                };
+            }
+        }
+        return await liveRequest(path, options);
+    } catch (error) {
+        if (error.status === 401) {
+            requireStaffLogin();
+        }
+        if (error.status === 403) {
+            // Başka bir sekme oturumu değiştirmiş olabilir; işlem kendiliğinden tekrarlanmaz.
+            staffSessionRequest = undefined;
+        }
+        throw error;
+    }
 }
 
 // ======================================

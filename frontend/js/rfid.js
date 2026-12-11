@@ -5,6 +5,8 @@ import {
     linkRfid
 } from "./api.js";
 
+const MAX_EPC_LENGTH = 256;
+
 // Seçili fiziksel kitap
 
 let selectedCopy = null;
@@ -258,6 +260,15 @@ rfidForm.addEventListener("submit", async event => {
             "status-danger"
         );
 
+        return;
+    }
+
+    if (epc.length > MAX_EPC_LENGTH) {
+        showResult(
+            rfidResult,
+            `RFID EPC en fazla ${MAX_EPC_LENGTH} karakter içerebilir.`,
+            "status-danger"
+        );
         return;
     }
 

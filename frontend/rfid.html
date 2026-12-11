@@ -14,6 +14,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
 
     <div class="layout">
 
@@ -40,7 +41,7 @@
 
         </aside>
 
-        <main class="main-content">
+        <main id="main-content" class="main-content" tabindex="-1">
 
             <header class="topbar">
 
@@ -102,6 +103,7 @@
 
                         <input type="text"
                                id="rfid-epc"
+                               autocomplete="off" autocapitalize="characters" spellcheck="false"
                                placeholder="RFID etiket kodunu giriniz"
                                required disabled>
 
@@ -153,6 +155,7 @@
 
     </div>
 
+    <script type="module" src="js/staff-session.js"></script>
     <script type="module" src="js/rfid.js"></script>
 
 </body>

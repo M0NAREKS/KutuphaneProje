@@ -85,6 +85,7 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 4 | Gate verify/events, heartbeat, cihazlar, dashboard, cihaz anahtarı (`X-Device-Key`) | Tamam — 326 test geçti, `1aabc7d` |
 | 5 | 500 davranışı, frontend statik servis, yeniden başlatmada kalıcılık, LAN test adımları (README), temiz klonla README denemesi | Tamam — 344 test geçti, "Stage 5" commit'i (`git log`) |
 | 6 | v0.1.0 entegrasyonu, otomatik gate/API ve tarayıcı testleri | `integration/v0.1.0` |
+| 7 | v0.1.1 görevli güvenliği, LAN TLS, SQLite işlemleri ve tarayıcı kalitesi | `development/v0.1.1`, doğrulama `docs/testing.md` |
 
 Gerçek LAN testi (`--host 0.0.0.0`) yalnız Pi ile ortak testte, kullanıcıyla birlikte yapılır; sunucu kendiliğinden
 0.0.0.0'da açılmaz ve güvenlik duvarı ayarlarına dokunulmaz. Adımlar: `backend/README.md` → "Ortak LAN testi".

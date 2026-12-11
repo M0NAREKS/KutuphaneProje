@@ -9,6 +9,7 @@ from gate_controller.services.api_client import (
     ApiUnavailableError,
     InvalidResponseError,
 )
+from gate_controller.services.tag_filter import MAX_BATCH_TAGS, MAX_EPC_LENGTH
 from gate_controller.storage.event_queue import EventQueue
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,9 @@ class GateService:
         results: List[Dict[str, Any]] = []
 
         try:
+            if not tags or len(tags) > MAX_BATCH_TAGS or any(len(tag) > MAX_EPC_LENGTH for tag in tags):
+                tags = []
+                raise InvalidResponseError("Tarama boyut sınırları aşıldı")
             response = self.api_client.verify_tags(request_id, tags)
             decision = response["decision"]
             results = response.get("results", [])
@@ -69,5 +73,8 @@ class GateService:
         except Exception as exc:
             logger.exception("[OUTPUT] Çıktı gösterilirken hata: %s", exc)
 
-        self.event_queue.deliver(request_id, self.api_client)
+        # Sunucuya ulaşılamayan bir taramadan hemen sonra ikinci zaman aşımını
+        # beklemek yerine, kalıcı kaydı arka plan yeniden denemesine bırak.
+        if reason != "API_UNAVAILABLE":
+            self.event_queue.deliver(request_id, self.api_client)
         return decision

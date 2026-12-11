@@ -57,13 +57,13 @@ jobs:
           python -m venv .venv-gate
           .venv-backend/bin/python -m pip install -r backend/requirements-dev.txt
           .venv-gate/bin/python -m pip install -r gate_controller/requirements.txt
-      - name: Exercise the live HTTP contract and outage recovery
+      - name: Exercise HTTP development, trusted HTTPS and outage recovery
         env:
           GATE_PYTHON: .venv-gate/bin/python
         run: .venv-backend/bin/python -m pytest scripts/integration
 
   browser:
-    name: Staff Playwright (Chromium)
+    name: Staff Playwright (Chromium HTTP and HTTPS)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -3,6 +3,7 @@
 from fastapi import APIRouter, status
 
 from backend.app.dependencies import DbConnection
+from backend.app.schemas.common import SQLiteId
 from backend.app.schemas.members import Member, MemberCreate, MemberUpdate
 from backend.app.services import member_service
 
@@ -20,7 +21,7 @@ def create_member(data: MemberCreate, conn: DbConnection) -> Member:
 
 
 @router.patch("/{member_id}", response_model=Member)
-def update_member(member_id: int, data: MemberUpdate, conn: DbConnection) -> Member:
+def update_member(member_id: SQLiteId, data: MemberUpdate, conn: DbConnection) -> Member:
     return member_service.update_member(conn, member_id, data.model_dump(exclude_unset=True))
 
 

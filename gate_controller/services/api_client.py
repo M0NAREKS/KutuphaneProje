@@ -1,4 +1,5 @@
 import logging
+import ssl
 from typing import Any, Dict, List, Optional
 import httpx
 from gate_controller.config import Config
@@ -21,11 +22,29 @@ class PermanentEventError(Exception):
 class ApiClient:
     def __init__(self, config: Config, client: Optional[httpx.Client] = None) -> None:
         self.config = config
-        self._client = client or httpx.Client(
-            base_url=config.api_base_url,
-            timeout=config.http_timeout_seconds,
-            headers={"X-Device-Key": config.device_api_key},
-        )
+        if client is None:
+            tls = ssl.create_default_context()
+            if config.tls_ca_file is not None:
+                try:
+                    tls.load_verify_locations(cafile=config.tls_ca_file)
+                except (ssl.SSLError, OSError):
+                    raise ValueError("TLS_CA_FILE must contain a readable PEM CA certificate") from None
+            client = httpx.Client(
+                base_url=config.api_base_url,
+                timeout=config.http_timeout_seconds,
+                headers={"X-Device-Key": config.device_api_key},
+                verify=tls,
+                trust_env=False,
+                follow_redirects=False,
+            )
+        self._client = client
+
+    def _post(self, path: str, payload: Dict[str, Any]) -> httpx.Response:
+        try:
+            return self._client.post(path, json=payload)
+        except httpx.RequestError as exc:
+            # Taşıma katmanının ham hata metni URL veya kimlik bilgisi içerebilir.
+            raise ApiUnavailableError(f"Bağlantı hatası: {type(exc).__name__}") from None
 
     def verify_tags(self, request_id: str, tags: List[str]) -> Dict[str, Any]:
         payload = {
@@ -33,10 +52,7 @@ class ApiClient:
             "device_id": self.config.device_id,
             "rfid_tags": tags,
         }
-        try:
-            response = self._client.post("/api/v1/gate/verify", json=payload)
-        except httpx.RequestError as exc:
-            raise ApiUnavailableError(f"Bağlantı hatası: {exc}") from exc
+        response = self._post("/api/v1/gate/verify", payload)
 
         if response.status_code != 200:
             if response.status_code >= 500:
@@ -114,10 +130,7 @@ class ApiClient:
             raise InvalidResponseError("Genel karar sonuçlarla tutarsız")
 
     def send_event(self, event_payload: Dict[str, Any]) -> None:
-        try:
-            response = self._client.post("/api/v1/gate/events", json=event_payload)
-        except httpx.RequestError as exc:
-            raise ApiUnavailableError(f"Bağlantı hatası: {exc}") from exc
+        response = self._post("/api/v1/gate/events", event_payload)
 
         if response.status_code in {200, 201}:
             try:
@@ -125,14 +138,19 @@ class ApiClient:
             except ValueError as exc:
                 raise InvalidResponseError("Olay yanıtı geçersiz JSON") from exc
 
-            if not isinstance(data, dict) or not (
-                data.get("saved") is True or data.get("duplicate") is True
-            ):
+            if not isinstance(data, dict):
+                raise InvalidResponseError("Olay yanıtı JSON nesnesi olmalı")
+            saved, duplicate = data.get("saved"), data.get("duplicate")
+            if not isinstance(saved, bool) or not isinstance(duplicate, bool) or not (saved or duplicate):
                 raise InvalidResponseError("Olay yanıtında saved/duplicate doğrulanamadı")
+            if response.status_code == 201 and (not saved or duplicate):
+                raise InvalidResponseError("201 olay yanıtında kayıt onaylanmadı")
             return
 
         if response.status_code == 409:
             raise PermanentEventError("409 Conflict: Kalıcı olay hatası")
+        if response.status_code == 413:
+            raise PermanentEventError("413 Content Too Large: Kalıcı olay hatası")
         if response.status_code == 422:
             raise PermanentEventError("422 Unprocessable Entity: Kalıcı olay hatası")
         if response.status_code in {401, 403}:
@@ -147,10 +165,7 @@ class ApiClient:
             "device_id": self.config.device_id,
             "reader_mode": self.config.reader_mode,
         }
-        try:
-            response = self._client.post("/api/v1/devices/heartbeat", json=payload)
-        except httpx.RequestError as exc:
-            raise ApiUnavailableError(f"Heartbeat bağlantı hatası: {exc}") from exc
+        response = self._post("/api/v1/devices/heartbeat", payload)
 
         if response.status_code >= 500:
             raise ApiUnavailableError(f"Heartbeat sunucu hatası: {response.status_code}")

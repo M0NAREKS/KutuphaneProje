@@ -27,8 +27,7 @@ from backend.app.time_utils import to_iso
 DECISION_PRIORITY = ("DENY", "REVIEW", "ALLOW")
 
 
-def _evaluate_tag(conn: sqlite3.Connection, rfid_epc: str) -> GateResult:
-    copy = copies_repo.get_copy_by_epc(conn, rfid_epc)
+def _evaluate_tag(rfid_epc: str, copy: sqlite3.Row | None) -> GateResult:
     if copy is None:
         return GateResult(rfid_epc=rfid_epc, copy_id=None, book_title=None, decision="REVIEW",
                           reason="UNKNOWN_TAG")
@@ -49,9 +48,9 @@ def verify(conn: sqlite3.Connection, request_id: str, rfid_tags: list[str]) -> V
         # Şema boş listeyi zaten reddeder; boş listeye asla izin kararı verilmemesi için ikinci güvence.
         raise ValueError("rfid_tags must not be empty")
     unique_tags = list(dict.fromkeys(rfid_tags))
-    # Tüm etiketler aynı anlık görüntü üzerinden değerlendirilir.
-    with transaction(conn, read_only=True):
-        results = [_evaluate_tag(conn, epc) for epc in unique_tags]
+    # Tek SELECT tüm etiketler için aynı anlık görüntüyü kullanır.
+    copies = copies_repo.get_copies_by_epcs(conn, unique_tags)
+    results = [_evaluate_tag(epc, copies.get(epc)) for epc in unique_tags]
     decision = _overall_decision(results)
     return VerifyResponse(request_id=request_id, decision=decision, allowed=decision == "ALLOW", results=results)
 

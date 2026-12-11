@@ -6,6 +6,7 @@ import secrets
 import shutil
 import socket
 import sqlite3
+import ssl
 import subprocess
 import sys
 import time
@@ -40,8 +41,25 @@ def unused_port():
         return sock.getsockname()[1]
 
 
+def make_test_certificate(directory):
+    cert = directory / "local.pem"
+    key = directory / "local.key"
+    subprocess.run([
+        "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-sha256",
+        "-subj", "/CN=Smart Library test TLS", "-addext", "subjectAltName=IP:127.0.0.1",
+        "-keyout", str(key), "-out", str(cert),
+    ], check=True, capture_output=True, timeout=15)
+    return cert, key
+
+
 @pytest.fixture
-def deployments(tmp_path):
+def staff_password():
+    return secrets.token_urlsafe(32)
+
+
+@pytest.fixture
+def deployments(tmp_path, request, staff_password):
+    secure = getattr(request, "param", False)
     gate_python = Path(os.environ["GATE_PYTHON"]).absolute()
     staff, gate = tmp_path / "staff", tmp_path / "gate"
     ignore = shutil.ignore_patterns(".env", "__pycache__", ".pytest_cache", "*.db*", "logs", "tests")
@@ -49,9 +67,13 @@ def deployments(tmp_path):
         shutil.copytree(ROOT / component, staff / component, ignore=ignore)
     shutil.copytree(ROOT / "gate_controller", gate / "gate_controller", ignore=ignore)
     port = unused_port()
-    base = f"http://127.0.0.1:{port}"
+    scheme = "https" if secure else "http"
+    base = f"{scheme}://127.0.0.1:{port}"
+    mode = "secure" if secure else "development"
     key = secrets.token_hex(32)
-    (staff / "backend/.env").write_text(f"DEVICE_ID=GATE_01\nDEVICE_API_KEY={key}\n")
+    settings_file = staff / "backend/.env"
+    settings_file.write_text(f"STAFF_AUTH_MODE={mode}\nDEVICE_ID=GATE_01\nDEVICE_API_KEY={key}\n")
+    settings_file.chmod(0o600)
     queue = gate / "events.sqlite3"
     gate_env = {
         "DEVICE_ID": "GATE_01",
@@ -68,15 +90,32 @@ def deployments(tmp_path):
         "EVENT_QUEUE_PATH": str(queue),
         "LOG_PATH": str(gate / "gate.log"),
     }
-    (gate / "gate_controller/.env").write_text(
+    tls_args = []
+    tls_context = True
+    if secure:
+        certificate, private_key = make_test_certificate(staff)
+        gate_ca = gate / "server-ca.pem"
+        shutil.copyfile(certificate, gate_ca)
+        gate_env["TLS_CA_FILE"] = str(gate_ca)
+        tls_args = ["--ssl-certfile", str(certificate), "--ssl-keyfile", str(private_key)]
+        tls_context = ssl.create_default_context(cafile=str(certificate))
+    gate_settings = gate / "gate_controller/.env"
+    gate_settings.write_text(
         "".join(f"{name}={value}\n" for name, value in gate_env.items())
     )
+    gate_settings.chmod(0o600)
     process_env = {
         name: value for name, value in os.environ.items()
-        if name not in gate_env and name not in {"PYTHONPATH", "DATABASE_PATH"}
+        if name not in gate_env and name not in {"PYTHONPATH", "DATABASE_PATH", "TLS_CA_FILE"}
     }
     subprocess.run([sys.executable, "-m", "backend.scripts.seed_db"], cwd=staff,
                    env=process_env, check=True, timeout=30)
+    if secure:
+        subprocess.run([sys.executable, "-c", (
+            "from backend.app.config import get_settings; "
+            "from backend.app.staff_auth import provision_staff; "
+            "provision_staff(get_settings().database_path, 'keeper', input())"
+        )], input=staff_password + "\n", text=True, cwd=staff, env=process_env, check=True, timeout=15)
 
     @contextmanager
     def start(command, cwd, *, interactive=False):
@@ -104,11 +143,14 @@ def deployments(tmp_path):
                 if interactive:
                     assert process.returncode == 0, log_path.read_text(errors="replace")
 
-    with httpx.Client(base_url=base, timeout=2, trust_env=False) as client:
+    with httpx.Client(base_url=base, timeout=2, trust_env=False, verify=tls_context,
+                      limits=httpx.Limits(max_keepalive_connections=0)) as client:
         @contextmanager
         def server():
             command = [sys.executable, "-m", "uvicorn", "backend.app.main:app",
-                       "--host", "127.0.0.1", "--port", str(port), "--no-proxy-headers"]
+                       "--host", "127.0.0.1", "--port", str(port), "--no-proxy-headers", "--no-access-log",
+                       "--timeout-graceful-shutdown", "5",
+                       *tls_args]
             with start(command, staff) as process:
                 def health():
                     assert process.poll() is None, "Staff process exited during startup"
@@ -247,3 +289,27 @@ def test_concurrent_staff_requests_can_borrow_a_copy_only_once(deployments):
         active = [loan for loan in get_json(client, "loans")
                   if loan["copy_id"] == 2 and loan["returned_at"] is None]
         assert [loan["id"] for loan in active] == [winner["id"]]
+
+
+@pytest.mark.parametrize("deployments", [True], indirect=True, ids=["trusted-tls"])
+def test_secure_deployments_preserve_session_and_verify_gate_over_tls(deployments, staff_password):
+    client, server, controller, _, headers = deployments
+    with server():
+        assert client.get("/api/v1/books").status_code == 401
+        signed_in = client.post("/api/v1/auth/login", json={"username": "keeper", "password": staff_password})
+        assert signed_in.status_code == 200
+        assert signed_in.json()["authenticated"] is True
+        csrf = {"X-CSRF-Token": signed_in.json()["csrf_token"]}
+        assert client.post("/api/v1/loans/borrow", json={"copy_id": 2, "member_id": 1}).status_code == 403
+        assert client.post("/api/v1/devices/heartbeat", headers={**headers, "X-Device-Key": "wrong"},
+                           json={"device_id": "GATE_01", "reader_mode": "MOCK"}).status_code == 401
+        with controller() as gate:
+            eventually(lambda: get_json(client, "devices")[0]["is_online"])
+            scan(gate, TAG_1)
+            assert_event(client, [TAG_1], "ALLOW")
+
+    with server():
+        assert get_json(client, "auth/session")["authenticated"] is True
+        assert_event(client, [TAG_1], "ALLOW")
+        assert client.post("/api/v1/auth/logout", headers=csrf).status_code == 204
+        assert client.get("/api/v1/books").status_code == 401

@@ -4,12 +4,14 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_validator, model_validator
 
-from backend.app.epc import normalize_epc
+from backend.app.epc import MAX_EPC_LENGTH, normalize_epc
 from backend.app.schemas.common import NonEmptyStr
 
 # Kanonik UUID biçimi (8-4-4-4-12 onaltılık, tireli). Büyük/küçük harf kabul edilir.
 UUID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 UuidStr = Annotated[str, StringConstraints(pattern=UUID_PATTERN)]
+EventEpc = Annotated[str, StringConstraints(max_length=MAX_EPC_LENGTH)]
+MAX_TAGS_PER_BATCH = 256
 
 TagDecision = Literal["ALLOW", "DENY", "REVIEW"]
 TagReason = Literal["ACTIVE_LOAN", "NOT_BORROWED", "UNKNOWN_TAG"]
@@ -20,7 +22,7 @@ ERROR_REASONS = ("API_UNAVAILABLE", "INVALID_RESPONSE")
 class VerifyRequest(BaseModel):
     device_id: NonEmptyStr
     request_id: UuidStr
-    rfid_tags: list[str] = Field(min_length=1)
+    rfid_tags: list[str] = Field(min_length=1, max_length=MAX_TAGS_PER_BATCH)
 
     @field_validator("rfid_tags")
     @classmethod
@@ -49,10 +51,10 @@ class GateEventCreate(BaseModel):
 
     event_id: UuidStr
     device_id: NonEmptyStr
-    rfid_tags: list[str]
+    rfid_tags: list[EventEpc] = Field(max_length=MAX_TAGS_PER_BATCH)
     decision: EventDecision
     reason: str | None = None
-    results: list[GateResult]
+    results: list[GateResult] = Field(max_length=MAX_TAGS_PER_BATCH)
     observed_at: AwareDatetime
 
     @model_validator(mode="after")

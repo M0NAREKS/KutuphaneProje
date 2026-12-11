@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## v0.1.1 (sürüm adayı)
+
+- Görevli hesapları, Argon2id parola özetleri, iptal edilebilir oturumlar, CSRF ve oturum açma sınırı eklendi. Görevli arayüzü loopback sınırını korur.
+- LAN'da cihaz anahtarı ve sertifikası doğrulanan doğrudan HTTPS bağlantısı kullanılır. Yerel geliştirme profili loopback HTTP'yi destekler.
+- Merkezi SQLite için sürümlü geçiş, çevrimiçi yedek, doğrulanmış geri yükleme ve geçici kilitlerde yeniden denenebilir HTTP 503 davranışı eklendi. Kapı, çoklu etiketi tek SQL sorgusunda değerlendirir.
+- Kapı kuyruğu yeniden denemeleri sınırlar ve geçersiz kayıtları ayırır. Geçerli teslim onayı gelene kadar olay korunur. SIGTERM/SIGINT kapanışı ve log döndürme eklendi.
+- Sekiz görevli ekranında klavye gezinmesi, dar ekranlar, hata kurtarma ve çift gönderim koruması iyileştirildi. Chromium kapsamına gerçek HTTPS giriş ve çıkış akışları eklendi.
+
 ## v0.1.0 (sürüm adayı)
 
 - Backend, web paneli ve kapı denetleyicisi Git geçmişleriyle entegrasyon dalında bir araya getirildi. Windows ve Raspberry Pi için bağımsız kurulumlar belgelendi.

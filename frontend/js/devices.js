@@ -206,9 +206,12 @@ async function loadDevices() {
 
         pageStatus.className = "status-success";
 
-        pageStatus.textContent = USE_MOCK
+        const statusMessage = USE_MOCK
             ? "Geliştirme modu — Örnek cihaz verileri"
             : "Cihaz bilgileri güncellendi.";
+        if (pageStatus.textContent !== statusMessage) {
+            pageStatus.textContent = statusMessage;
+        }
 
         // Son başarılı API sorgusunun zamanı
 

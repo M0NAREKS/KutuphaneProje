@@ -1,4 +1,4 @@
-# Mimari — Akıllı Kütüphane Sistemi v0.1
+# Mimari — Akıllı Kütüphane Sistemi v0.1.1
 
 Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-contract.md`, testler için `docs/test-scenarios.md`.
 
@@ -29,7 +29,7 @@ Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-
 | Tarayıcı ekranları ve görevli EPC girişi | Windows görevli bilgisayarı | `frontend/` |
 | Python, RFID ve çıktı arayüzleri, SQLite olay kuyruğu | Raspberry Pi | `gate_controller/` |
 
-v0.1 donanımsız çalışır: gerçek okuyucu, GPIO, RF güç ayarı ve mekanik kapı bu sürümün şartı değildir
+v0.1.1 donanımsız çalışır: gerçek okuyucu, GPIO, RF güç ayarı ve mekanik kapı bu sürümün şartı değildir
 (cihaz `reader_mode = MOCK` ile çalışabilir).
 
 ## 2. Backend katmanları
@@ -61,7 +61,9 @@ database.py     Bağlantı, transaction, PRAGMA foreign_keys=ON  ──▶  back
 ```
 backend/
   app/
-    main.py            Uygulama, router kaydı, frontend statik servisi (API yollarından sonra)
+    main.py            Uygulama, router kaydı, frontend statik servisi
+    migrations.py      Sürüm numarasıyla yönetilen SQLite şeması
+    staff_auth.py      Argon2id ve SQLite oturumları
     config.py          .env yükleme (konumu açıkça belirlenmiş: backend/.env)
     database.py        Bağlantı ve transaction yönetimi
     security.py        Loopback kontrolü, cihaz anahtarı doğrulaması
@@ -75,7 +77,8 @@ backend/
     repositories/      Tablo bazında SQL erişimi
   scripts/
     init_db.py         Tablo ve index oluşturma (tekrar çalıştırılabilir)
-    seed_db.py         Ortak örnek veriler + GATE_01 (tekrar çalıştırılabilir)
+    seed_db.py         Ortak örnek veriler ve cihaz kaydı
+    manage_db.py       Çevrimiçi yedek ve doğrulanmış geri yükleme
   data/                SQLite dosyası (Git dışında)
   tests/               Pytest testleri
   requirements.txt     Sabitlenmiş sürümler
@@ -91,7 +94,7 @@ Tüm paket klasörlerinde `__init__.py` bulunur; modüller depo kökünden `pyth
 
 ```
 books 1 ───< book_copies 1 ───< loans >─── 1 members
-                                     
+
 devices 1 ───< gate_events
 ```
 
@@ -162,13 +165,14 @@ Son heartbeat 30 saniyeden eskiyse veya hiç gelmemişse cihaz çevrim dışıd�
 | Uç sınıfı | Kontrol |
 |---|---|
 | `GET /health` | Açık (LAN dahil). |
-| Görevli uçları | İstemci adresi `127.0.0.1` veya `::1` değilse 403. Proxy başlıkları dikkate alınmaz (`--no-proxy-headers`). |
-| Cihaz uçları | `X-Device-Key` = `.env` anahtarı, gövdedeki `device_id` = anahtarın cihazı ve cihaz `devices` tablosunda kayıtlı; aksi halde 401. |
+| Görevli uçları | Loopback ve yerel Host sınırı. Güvenli profilde doğrudan HTTPS, geçerli görevli oturumu ve değişiklik isteklerinde CSRF başlığı gerekir. |
+| Cihaz uçları | Güvenli profilde doğrudan HTTPS, tam bir geçerli `X-Device-Key` başlığı ve eşleşen kayıtlı cihaz kimliği gerekir. Geliştirme profili cihaz uçlarını loopback ile sınırlar. |
 
 - Anahtar `backend/.env` içinde tutulur, Git'e girmez; Pi geliştiricisine özel kanaldan iletilir.
 - Tüm SQL parametreli sorgularla çalışır.
-- v0.1 yalnız izole yerel ağ, test verisi ve HTTP içindir. Gerçek kullanım öncesi HTTPS ve görevli kimlik doğrulaması gerekir.
-- LAN testinde sunucu `--host 0.0.0.0 --no-proxy-headers` ile çalıştırılır ve işletim sistemi güvenlik duvarı özel ağla sınırlanır.
+- LAN kurulumunda TLS doğrudan Uvicorn üzerinde sonlanır. Pi CA ve sunucu adını doğrular. Güvenlik duvarında erişim özel ağ ve Pi adresiyle sınırlanır.
+- Görevli parolaları Argon2id ile saklanır. Güvenli, HttpOnly oturum çerezi 8 saatlik mutlak süreye tabidir. Sunucu SQLite içinde yalnız oturum belirtecinin özetini tutar.
+- Geliştirme için kurulum yönergeleri iki uygulamayı da loopback üzerinden bağlar. [Windows kurulum kılavuzu](install-windows.md)
 
 ## 6. Yapılandırma ve çalıştırma
 
@@ -176,8 +180,8 @@ Son heartbeat 30 saniyeden eskiyse veya hiç gelmemişse cihaz çevrim dışıd�
 - Raspberry Pi üzerinde `gate_controller/.env` ile sunucu adresi, aynı cihaz kimliği ve anahtar, zaman aralıkları ve yerel kuyruk konumu ayarlanır. Gate denetleyicisi ayrı bir Python ortamında çalışır. [Raspberry Pi kurulum kılavuzu](install-raspberry-pi.md)
 - WSL2 üzerinde iki uygulama ayrı terminallerde başlatılabilir. [Geliştirme komutları](../README.md#wsl2-üzerinde-başlatma) ve [test komutları](testing.md) depo kökündeki yerleşimi kullanır.
 
-## 7. Kapsam dışı (v0.1)
+## 7. Kapsam dışı (v0.1.1)
 
 - Gerçek RFID okuyucu sürücüsü, GPIO, RF güç ayarı, mekanik kapı (Pi tarafı / sonraki sürüm).
 - Silme uçları, sunucu tarafı arama ve sayfalama (`gate/events` filtreleri hariç).
-- Görevli kullanıcı girişi, HTTPS, çoklu cihaz anahtarı yönetimi.
+- Çoklu cihaz anahtarı yönetimi, birden fazla görevli yetki seviyesi ve genel internet üzerinden erişim.

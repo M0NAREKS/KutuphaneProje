@@ -273,19 +273,11 @@ async function loadDashboard() {
 
     try {
 
-        // Ana panel istatistikleri
-
-        const dashboard = await getDashboard();
-
-        // Cihaz listesi
-
-        const devices = await listDevices();
-
-        // Son beş RFID olayı
-
-        const events = await listEvents({
-            limit: 5
-        });
+        const [dashboard, devices, events] = await Promise.all([
+            getDashboard(),
+            listDevices(),
+            listEvents({ limit: 5 })
+        ]);
 
         // API yanıtlarını kontrol et
 

@@ -19,18 +19,19 @@ from gate_controller.tests.test_contract_flow import build
 def test_config_uses_gate_env_and_shell_overrides(tmp_path, monkeypatch):
     env_file = tmp_path / "gate.env"
     env_file.write_text(
-        "DEVICE_ID=file-id\nAPI_BASE_URL=http://192.0.2.1:8000/\n"
+        "DEVICE_ID=file-id\nAPI_BASE_URL=https://192.0.2.1:8000/\n"
+        f"DEVICE_API_KEY={'ab' * 32}\n"
         "EVENT_QUEUE_PATH=storage/pending.db\nREADER_MODE=REAL\n",
         encoding="utf-8",
     )
-    for name in ("API_BASE_URL", "EVENT_QUEUE_PATH", "READER_MODE"):
+    for name in ("API_BASE_URL", "DEVICE_API_KEY", "EVENT_QUEUE_PATH", "READER_MODE", "TLS_CA_FILE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DEVICE_ID", "shell-id")
     monkeypatch.chdir(tmp_path)
 
     config = Config.from_env(env_file)
     assert config.device_id == "shell-id"
-    assert config.api_base_url == "http://192.0.2.1:8000"
+    assert config.api_base_url == "https://192.0.2.1:8000"
     assert config.event_queue_path == GATE_DIR / "storage" / "pending.db"
     assert config.reader_mode == "REAL"
     assert Config.from_env(env_file, mode="mock").reader_mode == "MOCK"
@@ -46,6 +47,7 @@ def test_config_uses_gate_env_and_shell_overrides(tmp_path, monkeypatch):
     ],
 )
 def test_config_rejects_invalid_values(tmp_path, monkeypatch, key, value):
+    monkeypatch.setenv("DEVICE_API_KEY", "development-test-key")
     monkeypatch.setenv(key, value)
     with pytest.raises(ValueError, match=key):
         Config.from_env(tmp_path / ".env")

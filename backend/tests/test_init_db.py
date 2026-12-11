@@ -2,6 +2,7 @@
 
 import sqlite3
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -113,8 +114,8 @@ def test_init_db_cli_can_register_configured_device(test_env_file: Path) -> None
 
     init_db_script.main(init_args)
     app = create_app(frontend_dir=None)
-    app.dependency_overrides[get_settings] = lambda: settings
-    with TestClient(app, client=LAN_CLIENT) as device:
+    app.dependency_overrides[get_settings] = lambda: replace(settings, staff_auth_mode="secure")
+    with TestClient(app, base_url="https://192.168.1.5", client=LAN_CLIENT) as device:
         heartbeat = device.post("/api/v1/devices/heartbeat", headers=DEVICE_HEADERS,
                                 json={"device_id": "SIDE_GATE", "reader_mode": "REAL"})
         assert heartbeat.status_code == 200

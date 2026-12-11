@@ -4,6 +4,7 @@ from fastapi import APIRouter, status
 
 from backend.app.dependencies import DbConnection
 from backend.app.schemas.books import Book, BookCreate, BookUpdate, Copy, CopyCreate, CopyRfidUpdate
+from backend.app.schemas.common import SQLiteId
 from backend.app.services import book_service
 
 books_router = APIRouter(prefix="/books", tags=["books"])
@@ -21,7 +22,7 @@ def create_book(data: BookCreate, conn: DbConnection) -> Book:
 
 
 @books_router.patch("/{book_id}", response_model=Book)
-def update_book(book_id: int, data: BookUpdate, conn: DbConnection) -> Book:
+def update_book(book_id: SQLiteId, data: BookUpdate, conn: DbConnection) -> Book:
     return book_service.update_book(conn, book_id, data.model_dump(exclude_unset=True))
 
 
@@ -42,5 +43,5 @@ def get_copy_by_barcode(barcode: str, conn: DbConnection) -> Copy:
 
 
 @copies_router.patch("/{copy_id}/rfid", response_model=Copy)
-def bind_rfid(copy_id: int, data: CopyRfidUpdate, conn: DbConnection) -> Copy:
+def bind_rfid(copy_id: SQLiteId, data: CopyRfidUpdate, conn: DbConnection) -> Copy:
     return book_service.bind_rfid(conn, copy_id, data.rfid_epc)

@@ -54,6 +54,7 @@ frontend/
 ├── rfid.html
 ├── devices.html
 ├── events.html
+├── login.html
 ├── css/
 │   ├── main.css
 │   ├── components.css
@@ -61,6 +62,8 @@ frontend/
 ├── js/
 │   ├── api.js
 │   ├── app.js
+│   ├── login.js
+│   ├── staff-session.js
 │   ├── dashboard.js
 │   ├── books.js
 │   ├── members.js
@@ -76,7 +79,7 @@ frontend/
 
 ## 5. Çalışma Modları
 
-Panel varsayılan olarak aynı origin üzerinden `/api/v1` ile gerçek API'ye bağlanır. [Windows kurulumu](../docs/install-windows.md) veya [WSL2 geliştirme adımları](../README.md#wsl2-üzerinde-başlatma) ile FastAPI'yi başlatıp [127.0.0.1:8000](http://127.0.0.1:8000/) adresini açın.
+Panel varsayılan olarak aynı origin üzerinden `/api/v1` ile gerçek API'ye bağlanır. Güvenli profilde görevli kendi bilgisayarında HTTPS üzerinden giriş yapar. Oturum kapandığında veya süresi dolduğunda panel giriş sayfasına yönlendirir. Başarılı giriş, panel içindeki önceki adresi yeniden açar. [Windows kurulumu](../docs/install-windows.md) ve [WSL2 geliştirme adımları](../README.md#wsl2-üzerinde-başlatma)
 
 `/?mode=mock` örnek verileri etkinleştirir. Seçim sekme boyunca, mock veri değişiklikleri ise tarayıcının LocalStorage alanında saklanır. `/?mode=live` gerçek API'ye döner.
 
@@ -86,7 +89,7 @@ Mock modunu statik sunucuda açmak için depo kökünden aşağıdaki komutu ça
 python -m http.server 5500 --bind 127.0.0.1 --directory frontend
 ```
 
-Tarayıcı testleri gerçek API üzerinde çalışır. [Playwright test kılavuzu](../docs/testing.md)
+Tarayıcı testleri, geçici test veritabanlarıyla gerçek API'nin HTTP geliştirme ve HTTPS güvenli profillerini çalıştırır. HTTPS test sunucusu geçici sertifikasını OpenSSL ile üretir. [Playwright test kılavuzu](../docs/testing.md)
 
 ## 7. API İletişimi
 
@@ -97,6 +100,9 @@ Desteklenen API işlemleri:
 
 | Metot | Endpoint |
 |---|---|
+| GET | /auth/session |
+| POST | /auth/login |
+| POST | /auth/logout |
 | GET | /dashboard |
 | GET | /books |
 | POST | /books |
@@ -230,18 +236,13 @@ Kayıt işlemleri sonucunda değişebilir.
 - Cihaz API anahtarlarını içermez.
 - API verileri güvenli DOM yöntemleriyle gösterilir.
 - Kayıt işlemlerinde çift gönderim engellenir.
+- Kitap veya üye kaydının sonucu bağlantı hatası nedeniyle alınamazsa panel, kullanıcı listeyi yeniden yükleyene kadar yeni gönderimi durdurur.
+- Güvenli profilde oturum çerezi sunucu tarafından yönetilir. Değişiklik istekleri, geçerli oturum için alınan CSRF başlığını kullanır.
 - Backend iş kurallarında nihai otoritedir.
-- v0.1 izole yerel ağ ve test verileri içindir.
 
 ## 14. Geliştirme Durumu
 
-- Sekiz yönetim ekranının kaynak kodları hazırlandı.
-- Mock API oluşturuldu.
-- API sözleşmesine yönelik düzenlemeler yapıldı.
-- Temel arayüz kontrolleri gerçekleştirildi.
-- Kapsamlı manuel testler devam etmektedir.
-- Gerçek FastAPI entegrasyon testleri beklemektedir.
-- Raspberry Pi ile ortak sistem testi beklemektedir.
+Chromium testleri sekiz yönetim ekranını, klavye ile gezinmeyi, cihaz bağlantısı kurtarmayı ve gerçek API üzerindeki HTTPS oturum işlemlerini kapsar. Fiziksel Raspberry Pi ve donanım kabul testi sonraki aşamadadır.
 
 ## 15. Git Çalışma Yapısı
 

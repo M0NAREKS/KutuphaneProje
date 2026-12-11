@@ -31,6 +31,12 @@ def get_copy_by_epc(conn: sqlite3.Connection, rfid_epc: str) -> sqlite3.Row | No
     return conn.execute(f"{_COPY_SELECT} WHERE c.rfid_epc = ?", (rfid_epc,)).fetchone()
 
 
+def get_copies_by_epcs(conn: sqlite3.Connection, epcs: list[str]) -> dict[str, sqlite3.Row]:
+    placeholders = ", ".join("?" for _ in epcs)
+    rows = conn.execute(f"{_COPY_SELECT} WHERE c.rfid_epc IN ({placeholders})", epcs)
+    return {row["rfid_epc"]: row for row in rows}
+
+
 def insert_copy(conn: sqlite3.Connection, book_id: int, barcode: str) -> int:
     cursor = conn.execute(
         "INSERT INTO book_copies (book_id, barcode, rfid_epc) VALUES (?, ?, NULL)", (book_id, barcode)

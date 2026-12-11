@@ -1,6 +1,7 @@
 import json
 import logging
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from threading import Event, Lock
 from typing import Any, Dict, List
@@ -13,6 +14,18 @@ from gate_controller.services.api_client import (
 )
 
 logger = logging.getLogger(__name__)
+RETRY_BATCH_SIZE = 100
+INVALID_PAYLOAD = "Invalid queued event payload"
+
+
+def _read_payload(event_id: str, raw_payload: str) -> dict[str, Any] | None:
+    try:
+        payload = json.loads(raw_payload)
+    except (ValueError, TypeError, RecursionError):
+        return None
+    if isinstance(payload, dict) and payload.get("event_id") == event_id:
+        return payload
+    return None
 
 
 class EventQueue:
@@ -39,6 +52,9 @@ class EventQueue:
                         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                     )
                     """
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS pending_events_status ON pending_events(status)"
                 )
         finally:
             conn.close()
@@ -82,9 +98,13 @@ class EventQueue:
         conn = self._connect()
         try:
             rows = conn.execute(
-                "SELECT event_id, payload FROM pending_events WHERE status = 'FAILED' ORDER BY rowid ASC"
+                "SELECT event_id, payload, error_reason FROM pending_events "
+                "WHERE status = 'FAILED' ORDER BY rowid ASC"
             ).fetchall()
-            return [json.loads(row[1]) for row in rows]
+            return [
+                _read_payload(event_id, payload) or {"event_id": event_id, "error_reason": reason}
+                for event_id, payload, reason in rows
+            ]
         finally:
             conn.close()
 
@@ -121,9 +141,13 @@ class EventQueue:
             if row is None:
                 return True
 
-            payload = json.loads(row[0])
+            payload = _read_payload(event_id, row[0])
+            if payload is None:
+                logger.error("[EVENT] Bozuk yerel olay kaydı (%r)", event_id)
+                self.mark_failed(event_id, INVALID_PAYLOAD)
+                return True
             # Pending events created before v0.1 may carry a noncanonical reason.
-            if payload.get("decision") == "ERROR" and payload.get("reason") in {"API_ERROR", "UNEXPECTED_ERROR"}:
+            if payload.get("decision") == "ERROR" and payload.get("reason") in ("API_ERROR", "UNEXPECTED_ERROR"):
                 payload["reason"] = "INVALID_RESPONSE"
 
             try:
@@ -139,8 +163,13 @@ class EventQueue:
             return True
 
     def flush(self, api_client: ApiClient, stop_event: Event | None = None) -> None:
-        for payload in self.get_pending_events():
+        with closing(self._connect()) as conn:
+            events = conn.execute(
+                "SELECT event_id FROM pending_events WHERE status = 'PENDING' ORDER BY rowid LIMIT ?",
+                (RETRY_BATCH_SIZE,),
+            ).fetchall()
+        for (event_id,) in events:
             if stop_event is not None and stop_event.is_set():
                 return
-            if not self.deliver(payload["event_id"], api_client):
+            if not self.deliver(event_id, api_client):
                 return

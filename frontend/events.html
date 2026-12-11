@@ -14,6 +14,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
 
     <div class="layout">
 
@@ -38,7 +39,7 @@
 
         </aside>
 
-        <main class="main-content">
+        <main id="main-content" class="main-content" tabindex="-1">
 
             <header class="topbar">
 
@@ -281,7 +282,7 @@
                    aria-live="polite">
                 </p>
 
-                <div class="table-container">
+                <div class="table-container" tabindex="0" role="region" aria-label="RFID olay tablosu">
 
                     <table class="event-table"
                            aria-label="RFID kontrol olayları">
@@ -338,6 +339,7 @@
 
     </div>
 
+    <script type="module" src="js/staff-session.js"></script>
     <script type="module" src="js/events.js"></script>
 
 </body>

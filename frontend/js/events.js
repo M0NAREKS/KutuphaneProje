@@ -648,10 +648,6 @@ function renderEvents(events) {
 
         panelCell.colSpan = 4;
 
-        panelCell.appendChild(
-            createEventDetails(event)
-        );
-
         button.setAttribute(
             "aria-controls",
             detailRow.id
@@ -666,6 +662,9 @@ function renderEvents(events) {
 
         function setOpen(isOpen) {
 
+            if (isOpen && !panelCell.firstChild) {
+                panelCell.appendChild(createEventDetails(event));
+            }
             detailRow.hidden = !isOpen;
 
             button.setAttribute(

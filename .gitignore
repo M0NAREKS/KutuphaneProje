@@ -15,6 +15,9 @@ venv/
 .env
 *.env
 !.env.example
+*.key
+*.p12
+*.pfx
 
 # SQLite veritabanları
 *.db

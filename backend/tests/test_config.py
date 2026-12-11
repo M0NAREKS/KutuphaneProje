@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _write_env(path: Path, content: str) -> Path:
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content + "STAFF_AUTH_MODE=development\n", encoding="utf-8")
     return path
 
 
@@ -129,7 +129,7 @@ def test_env_file_with_utf8_bom_is_read(tmp_path: Path) -> None:
     # Windows PowerShell 5.1 "Set-Content -Encoding utf8" dosyanın başına BOM ekler.
     env_file = tmp_path / ".env"
     env_file.write_bytes(
-        "﻿# yorum satırı\nDEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\n".encode("utf-8")
+        "﻿# yorum satırı\nDEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\nSTAFF_AUTH_MODE=development\n".encode("utf-8")
     )
 
     settings = load_settings(env_file)
@@ -140,7 +140,7 @@ def test_env_file_with_utf8_bom_is_read(tmp_path: Path) -> None:
 
 def test_env_file_with_bom_on_first_key_is_read(tmp_path: Path) -> None:
     env_file = tmp_path / ".env"
-    env_file.write_bytes("﻿DEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\n".encode("utf-8"))
+    env_file.write_bytes("﻿DEVICE_ID=GATE_01\nDEVICE_API_KEY=abc123\nSTAFF_AUTH_MODE=development\n".encode("utf-8"))
 
     assert load_settings(env_file).device_id == "GATE_01"
 

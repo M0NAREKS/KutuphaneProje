@@ -21,9 +21,9 @@ from pathlib import Path
 
 from backend.app.config import DEFAULT_ENV_FILE, LOAN_PERIOD_DAYS, load_settings
 from backend.app.database import open_connection, transaction
+from backend.app.migrations import create_schema
 from backend.app.repositories.devices import register_device
 from backend.app.time_utils import to_iso, utc_now
-from backend.scripts.init_db import create_schema
 
 # (id, title, author, barcode, rfid_epc) — kitap ve kopya ID'leri aynıdır.
 SEED_BOOKS = (

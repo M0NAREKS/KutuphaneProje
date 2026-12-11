@@ -47,8 +47,8 @@ def transaction(conn: sqlite3.Connection, *, read_only: bool = False) -> Iterato
     conn.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
     try:
         yield conn
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    else:
         conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise

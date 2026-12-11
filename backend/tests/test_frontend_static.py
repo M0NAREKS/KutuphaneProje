@@ -34,7 +34,7 @@ def app_client(seeded_settings: Settings, clock: FakeClock) -> Iterator[Callable
         app = create_app(frontend_dir=frontend)
         app.dependency_overrides[get_settings] = lambda: seeded_settings
         app.dependency_overrides[get_now] = lambda: clock.now
-        test_client = TestClient(app, client=client_address)
+        test_client = TestClient(app, base_url="http://127.0.0.1", client=client_address)
         clients.append(test_client)
         return test_client
 

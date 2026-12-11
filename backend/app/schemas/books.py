@@ -5,7 +5,7 @@ from typing import Self
 from pydantic import BaseModel, field_validator, model_validator
 
 from backend.app.epc import normalize_epc
-from backend.app.schemas.common import NonEmptyStr, blank_to_none, reject_explicit_nulls
+from backend.app.schemas.common import NonEmptyStr, SQLiteId, blank_to_none, reject_explicit_nulls
 
 
 class BookCreate(BaseModel):
@@ -45,7 +45,7 @@ class Book(BaseModel):
 
 
 class CopyCreate(BaseModel):
-    book_id: int
+    book_id: SQLiteId
     barcode: NonEmptyStr
 
 

@@ -1,6 +1,8 @@
 import math
 import os
+import re
 from dataclasses import dataclass, field
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +17,15 @@ DEFAULT_LOG_PATH = GATE_DIR / "logs" / "gate_controller.log"
 def _local_path(value: str) -> Path:
     path = Path(value).expanduser()
     return path if path.is_absolute() else GATE_DIR / path
+
+
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -34,6 +45,7 @@ class Config:
     short_blink_seconds: float = 0.2
     event_queue_path: Path = DEFAULT_QUEUE_PATH
     log_path: Path = DEFAULT_LOG_PATH
+    tls_ca_file: Path | None = None
 
     @classmethod
     def from_env(cls, env_file: Path = DEFAULT_ENV_FILE, *, mode: str | None = None) -> "Config":
@@ -57,10 +69,40 @@ class Config:
                 raise ValueError(f"{name} must be a finite {requirement} number")
             return value
 
-        api_base_url = setting("API_BASE_URL", defaults.api_base_url).rstrip("/")
-        url = urlsplit(api_base_url)
-        if url.scheme not in {"http", "https"} or not url.hostname or url.username or url.password:
-            raise ValueError("API_BASE_URL must be an HTTP(S) URL without credentials")
+        api_base_url = setting("API_BASE_URL", defaults.api_base_url)
+        try:
+            url = urlsplit(api_base_url)
+            port = url.port
+        except ValueError:
+            raise ValueError("API_BASE_URL must be a valid HTTP(S) origin") from None
+        if (
+            url.scheme not in {"http", "https"} or not url.hostname or port == 0
+            or url.username is not None or url.path not in {"", "/"}
+            or "?" in api_base_url or "#" in api_base_url or "\\" in api_base_url
+            or any(ord(char) < 33 or ord(char) == 127 for char in api_base_url)
+        ):
+            raise ValueError("API_BASE_URL must be an HTTP(S) origin without credentials")
+        if url.scheme == "http" and not _is_loopback(url.hostname):
+            raise ValueError("API_BASE_URL requires HTTPS outside loopback")
+
+        device_api_key = setting("DEVICE_API_KEY", defaults.device_api_key)
+        if (
+            device_api_key == defaults.device_api_key
+            or len(device_api_key) > 128
+            or any(not 33 <= ord(char) <= 126 for char in device_api_key)
+        ):
+            raise ValueError("DEVICE_API_KEY must be a non-placeholder ASCII key")
+        if url.scheme == "https" and not re.fullmatch(r"[a-fA-F0-9]{64}", device_api_key):
+            raise ValueError("DEVICE_API_KEY must have 64 hexadecimal characters for HTTPS")
+
+        device_id = setting("DEVICE_ID", defaults.device_id)
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", device_id):
+            raise ValueError("DEVICE_ID must be 1–64 ASCII letters, digits, underscores or hyphens")
+
+        ca_file = values.get("TLS_CA_FILE", "").strip()
+        tls_ca_file = _local_path(ca_file) if ca_file else None
+        if tls_ca_file is not None and (url.scheme != "https" or not tls_ca_file.is_file()):
+            raise ValueError("TLS_CA_FILE must point to a PEM CA file and requires HTTPS")
         reader_mode = (mode or setting("READER_MODE", defaults.reader_mode)).upper()
         if reader_mode not in {"MOCK", "REAL"}:
             raise ValueError("READER_MODE must be MOCK or REAL")
@@ -72,9 +114,9 @@ class Config:
             raise ValueError("TAG_BATCH_WINDOW_MS must be a nonnegative integer")
 
         return cls(
-            device_id=setting("DEVICE_ID", defaults.device_id),
-            device_api_key=setting("DEVICE_API_KEY", defaults.device_api_key),
-            api_base_url=api_base_url,
+            device_id=device_id,
+            device_api_key=device_api_key,
+            api_base_url=api_base_url.rstrip("/"),
             reader_mode=reader_mode,
             http_timeout_seconds=number("HTTP_TIMEOUT_SECONDS", defaults.http_timeout_seconds),
             heartbeat_interval_seconds=number("HEARTBEAT_INTERVAL_SECONDS", defaults.heartbeat_interval_seconds),
@@ -86,4 +128,5 @@ class Config:
             buzzer_duration_seconds=number("BUZZER_DURATION_SECONDS", defaults.buzzer_duration_seconds, allow_zero=True),
             event_queue_path=_local_path(setting("EVENT_QUEUE_PATH", defaults.event_queue_path)),
             log_path=_local_path(setting("LOG_PATH", defaults.log_path)),
+            tls_ca_file=tls_ca_file,
         )

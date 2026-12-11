@@ -2,14 +2,16 @@
 
 from pydantic import BaseModel
 
+from backend.app.schemas.common import SQLiteId
+
 
 class BorrowRequest(BaseModel):
-    member_id: int
-    copy_id: int
+    member_id: SQLiteId
+    copy_id: SQLiteId
 
 
 class ReturnRequest(BaseModel):
-    copy_id: int
+    copy_id: SQLiteId
 
 
 class Loan(BaseModel):

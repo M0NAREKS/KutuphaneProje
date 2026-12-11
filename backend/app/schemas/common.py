@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 # Baştaki/sondaki boşluklar atılır; sonuç boş olamaz.
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+SQLiteId = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)]
 
 
 def blank_to_none(value: str | None) -> str | None:
