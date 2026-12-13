@@ -7,7 +7,16 @@ RFID etiketli kitapların ödünç alma, iade ve izinsiz çıkış kontrolünü 
 
 > **Proje durumu:** v0.4.1 ön sürümü, simülasyon (MOCK) modunda çalışıyor. Gerçek Raspberry Pi 4, RGM6001 okuyucu ve GPIO kabul testleri henüz tamamlanmadı.
 
-[**İndirme (v0.4.1)**](https://github.com/M0NAREKS/KutuphaneProje/releases/tag/v0.4.1) · [**Windows kurulumu**](docs/install-windows.md) · [**Raspberry Pi kurulumu**](docs/install-raspberry-pi-trixie.md)
+## İndir — v0.4.1
+
+| Cihaz | İndirme | Kurulum kılavuzu |
+| --- | --- | --- |
+| Windows 11 | [**Windows ZIP'i indir**](https://github.com/M0NAREKS/KutuphaneProje/releases/download/v0.4.1/SmartLibrary-Windows-v0.4.1.zip) | [Windows kurulumu](docs/install-windows.md) |
+| Raspberry Pi 4 | [**Raspberry Pi ZIP'i indir**](https://github.com/M0NAREKS/KutuphaneProje/releases/download/v0.4.1/SmartLibrary-Pi-v0.4.1.zip) | [Raspberry Pi kurulumu](docs/install-raspberry-pi-trixie.md) |
+
+[Sağlama toplamları (SHA256SUMS.txt)](https://github.com/M0NAREKS/KutuphaneProje/releases/download/v0.4.1/SHA256SUMS.txt) · [Sürüm notları ve tüm dosyalar](https://github.com/M0NAREKS/KutuphaneProje/releases/tag/v0.4.1)
+
+**Git veya depo klonlama gerekli değildir.** Cihazınıza uygun ZIP'i indirip çıkarın ve kurulum adımlarını izleyin.
 
 ## 1. Sistem nasıl çalışır?
 
@@ -37,19 +46,17 @@ Kapı, okunan etiketleri Windows sunucusuna gönderir. Sunucu ödünç durumunu 
 
 ### Dosyaları edinin
 
-[Releases sayfasından](https://github.com/M0NAREKS/KutuphaneProje/releases/tag/v0.4.1) cihazınıza uygun paketi indirin:
+Yukarıdaki indirme bölümünden cihazınıza uygun ZIP'i edinin. Git kurulumu veya depo klonlama gerekmez.
 
-| Cihaz | Dosya |
-| --- | --- |
-| Windows | `SmartLibrary-Windows-v0.4.1.zip` |
-| Raspberry Pi | `SmartLibrary-Pi-v0.4.1.zip` |
-
-İsterseniz iki cihazda da aynı GitHub deposunu klonlayabilirsiniz:
+<details>
+<summary>Alternatif: kaynak kodu Git ile klonlama (geliştiriciler için)</summary>
 
 ```bash
 git clone https://github.com/M0NAREKS/KutuphaneProje.git
 cd KutuphaneProje
 ```
+
+</details>
 
 Depo özeldir; GitHub erişimi ve kimlik doğrulaması gerekir. ZIP kullanıyorsanız indirdiğiniz dosyayı `SHA256SUMS.txt` ile doğrulayıp ayrı bir klasöre çıkarın. Aşağıdaki komutları proje veya çıkarılan paket klasöründe çalıştırın.
 
