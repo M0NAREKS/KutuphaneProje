@@ -29,3 +29,7 @@ Pi üzerinde `curl --fail --cacert /yol/ca.pem https://192.168.1.100:8000/api/v1
 Her satırda bir EPC veya virgülle ayrılmış EPC listesi girin. Örnek verilerle `E20000000000000000000001` ALLOW, `E20000000000000000000002` DENY ve `00FF` REVIEW üretir. Mock çıktı terminalde simüle edilir. Ctrl+D, Ctrl+C veya SIGTERM ile kapatabilirsiniz. Varsayılan heartbeat aralığı 10 saniyedir; son bildirim 30 saniyeden eskiyse panel cihazı çevrim dışı gösterir.
 
 Bağlantı kesildiğinde yeni taramalar ERROR üretir. Sıradaki olaylar süreç yeniden başlasa da yerel SQLite dosyasında kalır ve özgün olay kimlikleriyle yeniden gönderilir. Gönderilemeyen geçersiz kayıtlar `FAILED` olarak dosyada kalır. Yükseltme sırasında eski denetleyiciyi durdurup `EVENT_QUEUE_PATH` değerini mevcut kuyruk dosyasına yönlendirerek bekleyen olayları koruyabilirsiniz.
+
+## RGM6001 USB teşhisi
+
+USB arayüzünü belirlemek ve deneme etiketlerinin ham çıktısını toplamak için [RGM6001 teşhis kılavuzunu](rgm6001-diagnostics.md) kullanın.

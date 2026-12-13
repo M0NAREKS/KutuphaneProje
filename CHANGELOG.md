@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## v0.2.0 (geliştirme)
+
+- Raspberry Pi OS için USB arayüz keşfi, seçili HID ve usbmon ham veri yakalama araçları ve RGM6001 teşhis kılavuzu eklendi. Gerçek okuyucu adaptörü USB protokolü ve donanım kanıtı bekliyor.
+
 ## v0.1.1 (sürüm adayı)
 
 - Görevli hesapları, Argon2id parola özetleri, iptal edilebilir oturumlar, CSRF ve oturum açma sınırı eklendi. Görevli arayüzü loopback sınırını korur.
