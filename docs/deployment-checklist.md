@@ -1,4 +1,4 @@
-# v0.4.0 dağıtım kontrol listesi
+# v0.4.1 dağıtım kontrol listesi
 
 - [ ] ZIP sağlama toplamını ve sürümünü doğrulayın. Görevli uygulamasını Windows'a, gate uygulamasını Pi'ye kendi kurulum kılavuzlarına göre yerleştirin.
 - [ ] Yükseltmeden önce çalışan SQLite veritabanından yedek alın ve `manage_db verify` çalıştırın. Geri yükleme provasını yeni bir dosyaya yapın.

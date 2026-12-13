@@ -1,6 +1,6 @@
 # Raspberry Pi 4 kapı denetleyicisi kurulumu
 
-Raspberry Pi OS üzerinde Python 3.11 veya 3.12 ve `venv` modülü gerekir. Gerekirse sistem paket yöneticisinden `python3-venv` kurun. `gate_controller/` klasörünü bir üst dizine kopyalayın ve komutları o dizinden çalıştırın.
+Raspberry Pi OS 13.8 (trixie) için kısa kılavuz: [install-raspberry-pi-trixie.md](install-raspberry-pi-trixie.md). Raspberry Pi OS üzerinde Python 3.11, 3.12 veya 3.13 ve `venv` modülü gerekir. Gerekirse sistem paket yöneticisinden `python3-venv` kurun. `gate_controller/` klasörünü bir üst dizine kopyalayın ve komutları o dizinden çalıştırın.
 
 ```bash
 python3 -m venv .venv-gate
@@ -85,10 +85,9 @@ Okuyucu kopunca bekleyen eksik tarama ve ayrıştırıcı tamponu temizlenir. Ya
 Depo veya Raspberry Pi dağıtım paketinin kökünde çalışın. Raspberry Pi OS üzerinde Python 3.11 veya üzeri, `python3-venv` ve systemd gerekir. Kurulum sanal ortama Python paketlerini yükler. Yeni ayar dosyası yalnız ilk kurulumda oluşturulur. Sonraki kurulumlar mevcut ayarları, kuyruk veritabanını, günlükleri ve sağlık durumunu korur.
 
 ```bash
-sudo apt install python3-venv
-sudo python3 scripts/pi/install.py
+sudo bash scripts/pi/install.sh
 sudoedit /etc/smartlibrary-gate/gate.env
-sudo python3 scripts/pi/install.py --activate
+sudo bash scripts/pi/install.sh --activate
 ```
 
 İlk kurulumda hazır bir dosya kullanmak için `--config /güvenli/yol/gate.env` verin. Yoksa şablon yüklenir. Şablondaki cihaz anahtarını geçerli anahtarla değiştirip HTTPS adresini belirtin. Özel CA kullanılıyorsa yalnız açık kök sertifikasını örneğin `/etc/smartlibrary-gate/library-root-ca.pem` altına koyun ve `TLS_CA_FILE` değerini bu dosyaya yönlendirin. Hizmet hesabı sertifikayı okuyabilmelidir. TLS ve cihaz kimliği önceki sürümle aynı kuralları izler.

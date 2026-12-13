@@ -108,3 +108,30 @@ def test_release_uses_committed_allowlist_and_never_overwrites(tmp_path):
         assert packaged.read("SmartLibrary-v0.4.0/frontend/index.html") == b"staff"
     with pytest.raises(FileExistsError):
         create_package(repo, "HEAD", archive)
+
+
+def test_pi_and_windows_packages_are_separate(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    files = {"VERSION": "0.4.1\n", "backend/app/main.py": "b", "frontend/index.html": "f",
+             "gate_controller/main.py": "g", "gate_controller/requirements-pi-apt.txt": "r",
+             "scripts/pi/install.py": "i", "scripts/pi/install.sh": "s", "scripts/windows/staff.ps1": "w",
+             "docs/install-windows.md": "d"}
+    for name, contents in files.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents)
+    for args in (("init",), ("add", "."), ("-c", "user.name=T", "-c", "user.email=t@e.test", "commit", "-m", "x")):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    names = {}
+    for profile in ("pi", "windows"):
+        archive = tmp_path / f"{profile}.zip"
+        create_package(repo, "HEAD", archive, profile)
+        with ZipFile(archive) as packaged:
+            names[profile] = {Path(n).as_posix().split("/", 1)[1] for n in packaged.namelist() if not n.endswith("/")}
+            assert packaged.namelist()[0].startswith(f"SmartLibrary-{profile.capitalize()}-v0.4.1/")
+    assert "scripts/pi/install.sh" in names["pi"] and "gate_controller/requirements-pi-apt.txt" in names["pi"]
+    assert not {"backend/app/main.py", "frontend/index.html", "scripts/windows/staff.ps1"} & names["pi"]
+    assert "scripts/windows/staff.ps1" in names["windows"] and "backend/app/main.py" in names["windows"]
+    assert not {"gate_controller/main.py", "scripts/pi/install.py"} & names["windows"]
+    assert {"VERSION", "docs/install-windows.md"} <= names["pi"] & names["windows"]

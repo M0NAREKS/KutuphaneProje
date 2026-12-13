@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## v0.4.1 (dağıtım sürümü)
+
+- Pi kurucusuna işletim sistemi, ARM mimarisi, Python (3.11+) ve apt paketi denetimi eklendi. `--check` değişiklik yapmadan rapor verir, `--install-system-packages` eksik apt paketlerini kurar. Sistem pip'ine ve `--break-system-packages` seçeneğine hiç dokunulmaz.
+- Donanım kipinde `python3-gpiozero` ve `python3-lgpio` apt paketleri `--system-site-packages` sanal ortamından kullanılır; yoksa önceki pip profili yedek olur. Varsayılan MOCK okuyucu ve MOCK GPIO olarak kaldı.
+- `scripts/pi/install.sh` tek komutluk giriş sağlar. Paketleyici `--profile pi|windows|full` ile ayrı Pi ve Windows ZIP'leri üretir.
+- CI'a Python 3.13 eklendi (backend Ubuntu/Windows, gate). Türkçe Raspberry Pi OS 13.8 (trixie) kurulum kılavuzu eklendi.
+- Gerçek Debian trixie, ARM ve RGM6001/GPIO doğrulaması yapılmadı; x86 simülasyonu ve fiziksel ARM doğrulaması ayrı tutulur.
+
 ## v0.4.0 (donanımsız son sürüm adayı)
 
 - Yerel Windows (PowerShell dağıtımı dahil 401 geçti, 1 POSIX testi atlandı) ve Chromium (18 test) doğrulaması tamamlandı. Yedek doğrulama, yeni dosyaya geri yükleme ve üzerine yazmayı reddetme gerçek CLI ile denendi.

@@ -29,7 +29,7 @@ def deployment(tmp_path, monkeypatch):
     system = Mock()
     monkeypatch.setattr(installer, "run", system)
     args = argparse.Namespace(stage=tmp_path / "root", activate=False, config=None, hardware=False,
-                              reader_device=None, gpio_device=None)
+                              reader_device=None, gpio_device=None, install_system_packages=False)
     return source, system, args
 
 
@@ -140,3 +140,54 @@ def test_switching_to_mock_clears_previous_device_grants(deployment, monkeypatch
     rules = args.stage / "etc/udev/rules.d/90-smartlibrary-gate.rules"
     assert "DeviceAllow=" not in overrides.read_text()
     assert "RUN+=" not in rules.read_text()
+
+
+def test_platform_report_distinguishes_arm_from_x86_simulation(deployment, monkeypatch):
+    _, _, args = deployment
+    trixie = {"PRETTY_NAME": "Debian GNU/Linux 13 (trixie)", "VERSION_CODENAME": "trixie", "ID": "debian"}
+    monkeypatch.setattr(installer.platform, "machine", lambda: "x86_64")
+    info, warnings, blockers = installer.system_report(args, live=False, os_release=trixie)
+    assert "trixie" in info[0] and "x86_64" in info[0]
+    assert any("x86 simulation" in line for line in warnings) and not blockers
+    args.hardware = True
+    monkeypatch.setattr(installer, "importlib_util_find", lambda name: object())
+    monkeypatch.setattr(installer, "package_state", lambda package: (True, True))
+    _, _, blockers = installer.system_report(args, live=True, os_release=trixie)
+    assert any("Raspberry Pi ARM" in line for line in blockers)
+    monkeypatch.setattr(installer.platform, "machine", lambda: "aarch64")
+    info, warnings, blockers = installer.system_report(args, live=True, os_release=trixie)
+    assert not blockers and not any("x86" in line for line in warnings)
+
+
+def test_live_report_blocks_missing_packages_unless_installation_requested(deployment, monkeypatch):
+    _, _, args = deployment
+    args.hardware = True
+    monkeypatch.setattr(installer.platform, "machine", lambda: "aarch64")
+    monkeypatch.setattr(installer, "importlib_util_find", lambda name: None if name == "ensurepip" else object())
+    monkeypatch.setattr(installer, "package_state", lambda package: (False, package != "python3-lgpio"))
+    _, warnings, blockers = installer.system_report(args, live=True, os_release={"ID": "debian"})
+    text = " ".join(blockers)
+    assert "python3-venv" in text and "acl" in text and "python3-gpiozero" in text
+    assert any("python3-lgpio" in line and "pip" in line for line in warnings)
+    args.install_system_packages = True
+    _, warnings, blockers = installer.system_report(args, live=True, os_release={"ID": "debian"})
+    assert not any("Missing system packages" in line for line in blockers)
+
+
+def test_old_python_is_rejected_and_break_system_packages_is_never_used(deployment, monkeypatch):
+    _, _, args = deployment
+    monkeypatch.setattr(installer.sys, "version_info", (3, 9, 2, "final", 0))
+    _, _, blockers = installer.system_report(args, live=False, os_release={})
+    assert any("Python 3.11+" in line for line in blockers)
+    assert "break-system-packages" not in SOURCE.read_text() + SOURCE.with_name("install.sh").read_text()
+
+
+def test_hardware_install_uses_apt_manifest_only_when_system_gpio_libraries_import(deployment, monkeypatch):
+    source, system, args = deployment
+    (source / "requirements-hardware.txt").write_text("")
+    (source / "requirements-pi-apt.txt").write_text("")
+    args.hardware = True
+    monkeypatch.setattr(installer.subprocess, "run", lambda *a, **k: Mock(returncode=0))
+    installer.install(args)
+    manifests = [call.args[-1] for call in system.call_args_list if "install" in call.args]
+    assert manifests and manifests[0].endswith("requirements-pi-apt.txt")

@@ -6,6 +6,7 @@ import grp
 import hashlib
 import json
 import os
+import platform
 import pwd
 import re
 import shutil
@@ -19,10 +20,110 @@ APP = "smartlibrary-gate"
 UNIT = f"{APP}.service"
 SCRIPT_DIR = Path(__file__).resolve().parent
 SOURCE = SCRIPT_DIR.parent.parent / "gate_controller"
+MIN_PYTHON = (3, 11)
+ARM_MACHINES = {"aarch64", "arm64", "armv7l", "armv6l"}
+DEBIAN_FAMILY = {"debian", "raspbian"}
+GPIO_PACKAGES = ("python3-gpiozero", "python3-lgpio")
+APT_MANIFEST = "requirements-pi-apt.txt"
 
 
 def run(*command: str) -> None:
     subprocess.run(command, check=True)
+
+
+def read_os_release(path: Path = Path("/etc/os-release")) -> dict[str, str]:
+    values = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        key, separator, value = line.partition("=")
+        if separator and re.fullmatch(r"[A-Z_]+", key):
+            values[key] = value.strip().strip("\"'")
+    return values
+
+
+def package_state(package: str) -> tuple[bool | None, bool | None]:
+    """(kurulu, depoda var) döner; apt/dpkg yoksa None."""
+    try:
+        status = subprocess.run(["dpkg-query", "-W", "-f=${Status}", package], capture_output=True,
+                                text=True, check=False).stdout
+        policy = subprocess.run(["apt-cache", "policy", package], capture_output=True, text=True,
+                                check=False, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}).stdout
+    except OSError:
+        return None, None
+    candidate = re.search(r"^\s*Candidate:\s*(\S+)", policy, re.MULTILINE)
+    return "install ok installed" in status, bool(candidate and candidate.group(1) != "(none)")
+
+
+def system_report(args: argparse.Namespace, live: bool, os_release: dict[str, str] | None = None) -> tuple[list[str], list[str], list[str]]:
+    """Ayrıştırılmış (bilgi, uyarı, engel) listelerini döner. Hiçbir şeyi değiştirmez."""
+    info, warnings, blockers = [], [], []
+    os_release = read_os_release() if os_release is None else os_release
+    machine = platform.machine().lower()
+    arm = machine in ARM_MACHINES
+    version = ".".join(map(str, sys.version_info[:3]))
+    name = os_release.get("PRETTY_NAME", "unknown")
+    info.append(f"OS: {name}; codename={os_release.get('VERSION_CODENAME', '?')}; "
+                f"architecture={machine}; python={version}")
+    if sys.version_info[:2] < MIN_PYTHON:
+        blockers.append(f"Python {'.'.join(map(str, MIN_PYTHON))}+ is required (found {version})")
+    family = {os_release.get("ID", "")} | set(os_release.get("ID_LIKE", "").split())
+    if not family & DEBIAN_FAMILY:
+        warnings.append("Not a Debian-family system; package checks are skipped")
+    if not arm:
+        warnings.append("Not an ARM machine: this is an x86 simulation, not hardware validation")
+        if args.hardware and live:
+            blockers.append("--hardware on a live system requires a Raspberry Pi ARM machine")
+    if not live:
+        return info, warnings, blockers
+    if importlib_util_find("ensurepip") is None:
+        blockers.append("python3-venv is missing (sudo apt install python3-venv)")
+    needed = []
+    if args.reader_device or args.gpio_device or args.hardware:
+        needed.append("acl")
+    if args.hardware:
+        needed.extend(GPIO_PACKAGES)
+    missing = []
+    for package in needed:
+        installed, available = package_state(package)
+        if installed is None or installed:
+            continue
+        if available:
+            missing.append(package)
+        elif package == "acl":
+            blockers.append("Package acl is missing and has no apt candidate")
+        else:
+            warnings.append(f"{package} has no apt candidate; pip packages will be used instead")
+    if missing:
+        command = "sudo apt install " + " ".join(missing)
+        (warnings if getattr(args, "install_system_packages", False) else blockers).append(
+            f"Missing system packages: {', '.join(missing)} ({command} or --install-system-packages)")
+    return info, warnings, blockers
+
+
+def importlib_util_find(name: str):
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        return None
+
+
+def install_system_packages(args: argparse.Namespace) -> None:
+    """Eksik apt paketlerini kurar. PEP 668 nedeniyle sistem pip'ine dokunulmaz."""
+    needed = ["python3-venv"] if importlib_util_find("ensurepip") is None else []
+    if args.reader_device or args.gpio_device or args.hardware:
+        needed.append("acl")
+    if args.hardware:
+        needed.extend(GPIO_PACKAGES)
+    missing = [package for package in needed if package_state(package) == (False, True)]
+    if missing:
+        print("Installing system packages: " + " ".join(missing))
+        subprocess.run(["apt-get", "install", "-y", "--no-install-recommends", *missing], check=True,
+                       env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "DEBIAN_FRONTEND": "noninteractive"})
 
 
 def publish(path: Path, content: bytes, mode: int, *, keep_existing: bool = False, owner=None) -> None:
@@ -51,7 +152,7 @@ def runtime_files() -> list[Path]:
         path for path in SOURCE.rglob("*")
         if path.is_file() and not path.is_symlink()
         and (path.suffix == ".py" and not {"tests", "__pycache__", "logs"}.intersection(path.parts)
-             or path.name in {"requirements.txt", "requirements-hardware.txt"})
+             or path.name in {"requirements.txt", "requirements-hardware.txt", APT_MANIFEST})
     )
 
 
@@ -82,7 +183,15 @@ def install_release(base: Path, *, hardware: bool) -> Path:
                 venv.append("--system-site-packages")
             run(*venv, str(release / "venv"))
             pip = str(release / "venv/bin/python")
-            manifest = "requirements-hardware.txt" if hardware else "requirements.txt"
+            manifest = "requirements.txt"
+            if hardware:
+                # apt'in GPIO Zero ve lgpio paketleri sistem sitesinden görünüyorsa pip ile yeniden kurulmaz.
+                try:
+                    apt_ready = subprocess.run([pip, "-c", "import gpiozero, lgpio"], capture_output=True,
+                                               check=False).returncode == 0
+                except OSError:
+                    apt_ready = False
+                manifest = APT_MANIFEST if apt_ready else "requirements-hardware.txt"
             run(pip, "-m", "pip", "--disable-pip-version-check", "install", "-r",
                 str(release / "gate_controller" / manifest))
             run(pip, "-m", "pip", "check")
@@ -236,6 +345,16 @@ def install(args: argparse.Namespace) -> None:
     if not live and (root == Path("/") or args.activate):
         raise ValueError("Staging requires a separate root and cannot activate systemd")
 
+    if live and args.install_system_packages:
+        install_system_packages(args)
+    info, warnings, blockers = system_report(args, live)
+    for line in info:
+        print(line)
+    for line in warnings:
+        print(f"Warning: {line}", file=sys.stderr)
+    if blockers:
+        raise ValueError("; ".join(blockers))
+
     # Aynı kökte eşzamanlı kurulumları seri hale getirir.
     import fcntl
 
@@ -288,11 +407,17 @@ def main() -> int:
     parser.add_argument("--hardware", action="store_true", help="Install optional GPIO and serial packages")
     parser.add_argument("--reader-device", help="Grant a named USB serial or hidraw device")
     parser.add_argument("--gpio-device", help="Grant a named gpiochip device")
+    parser.add_argument("--check", action="store_true", help="Report OS, architecture and packages without changes")
+    parser.add_argument("--install-system-packages", action="store_true", help="Install missing apt packages first")
     parser.add_argument("--activate", action="store_true", help="Enable boot startup and start/restart the service")
     parser.add_argument("--stage", type=Path, help="Install in an isolated filesystem without activation")
     args = parser.parse_args()
     os.umask(0o022)
     try:
+        if args.check:
+            info, warnings, blockers = system_report(args, args.stage is None)
+            print("\n".join(info + [f"Warning: {line}" for line in warnings] + [f"Blocker: {line}" for line in blockers]))
+            return 1 if blockers else 0
         install(args)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Gate install failed: {exc}\n")
