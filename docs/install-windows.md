@@ -1,52 +1,50 @@
 # Windows 11 görevli bilgisayarı kurulumu
 
-Windows Python 3.12 ve Python Launcher gerekir. `backend/` ile `frontend/` aynı, görevli hesabına ait yerel NTFS dizininde bulunmalıdır. Komutları bu dizinden PowerShell ile çalıştırın.
+Windows Python 3.12 ve Python Launcher (`py`) gerekir. Dağıtımı görevli hesabına ait yerel bir NTFS dizinine çıkarın. Komutları bu dizinde ve aynı Windows hesabıyla çalıştırın.
+
+## Güvenli kurulum ve yükseltme
+
+Sertifikayı [site TLS kılavuzuna](site-tls.md) göre hazırlayın. Görevli tarayıcısı için `127.0.0.1` IP adresi, Pi için kullanılacak Windows LAN adı veya IP adresi sertifika SAN alanında yer almalıdır. PEM sertifikası ile özel anahtarı ayrı dosyalarda tutun.
 
 ```powershell
-py -3.12 -m venv .venv-backend
-.\.venv-backend\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\scripts\windows\staff.ps1 Install -Certificate 'C:\SmartLibrarySecrets\server.pem' -PrivateKey 'C:\SmartLibrarySecrets\server.key' -Lan
 ```
 
-## HTTPS ve ilk kurulum
+Kurulum sanal ortamı ve bağımlılıkları hazırlar, yeni kurulumda rastgele cihaz anahtarı üretir, SQLite şemasını yükseltir ve geçerli cihazı kaydeder. Güvenli profilde etkin görevli hesabı bulunmuyorsa parola gizli istemle alınır. Varsayılan hesap adı `gorevli`, yeni hesap adı için seçenek `-StaffUser` değeridir. Pi bulunmuyorsa `-Lan` seçeneğini çıkararak HTTPS dinleyicisini loopback ile sınırlayın. `-DesktopLauncher` masaüstüne başlatıp paneli açan isteğe bağlı kısayolu ekler.
 
-Yerel ağ için güvenilen bir CA tarafından imzalanmış sunucu sertifikası kullanın. Sertifikanın SAN alanına görevli tarayıcısı için `127.0.0.1` IP adresini ve Pi'nin kullanacağı Windows LAN IP adresini veya DNS adını ekleyin. Sunucu sertifikası ile ara sertifikaları PEM biçiminde hazırlayın. Özel anahtarı depo dışında, Windows görevli hesabıyla sınırlı bir dizinde saklayın. Özel CA kullanıyorsanız yalnız açık kök sertifikasını Windows'un güvenilen köklerine ve Pi'ye kurun.
+Mevcut bir kurulumu yükseltmeden önce çalışan görevli uygulamasını durdurun. Bileşen dosyalarını güncelleyin ve aynı dizinde `Install` komutunu yeniden çalıştırın. Kurulum mevcut `backend/.env` ve `backend/windows-listener.json` dosyalarını korur. Şema geçişi gerekiyorsa önce mevcut veritabanının doğrulanmış çevrimiçi kopyasını `backend/.staff-runtime/backups/` altında oluşturur. Yükseltme veritabanı dosyasını değiştirmek yerine mevcut şemaya geçiş uygular. İlk kurulumda belirtilen port, dinleme adresi ve TLS dosya yolları daha sonra yalnız `backend/windows-listener.json` dosyası düzenlenerek değiştirilir.
 
-Yeni kurulumda aşağıdaki komut güvenli profili ve rastgele cihaz anahtarını oluşturur. v0.1.0'dan geçiyorsanız mevcut `.env` dosyanızı koruyun, `STAFF_AUTH_MODE=secure` ekleyin ve cihaz anahtarını 64 onaltılık karakterden oluşan yeni bir rastgele değerle değiştirmek gerekiyorsa Pi'deki karşılığını da güncelleyin.
+`backend/.env`, SQLite dosyası, yedekler ve TLS özel anahtarının NTFS erişimini yetkili Windows hesabıyla sınırlandırın. Anahtar ve cihaz kimliğini Pi operatörüne güvenli kanaldan iletin. `DATABASE_PATH` belirlenirse merkezi veritabanı konumu değişir. Varsayılan yol `backend/data/library.db`.
+
+## Günlük komutlar
 
 ```powershell
-if (-not (Test-Path backend\.env)) {
-    $key = .\.venv-backend\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
-    @("STAFF_AUTH_MODE=secure", "DEVICE_ID=GATE_01", "DEVICE_API_KEY=$key") |
-        Set-Content -Encoding ascii backend\.env
-}
+.\scripts\windows\staff.ps1 Start
+.\scripts\windows\staff.ps1 Status
+.\scripts\windows\staff.ps1 Check
+.\scripts\windows\staff.ps1 Restart
+.\scripts\windows\staff.ps1 Stop
+.\scripts\windows\staff.ps1 Panel
 ```
 
-Mevcut kurulum için önce [çevrimiçi yedek](database-operations.md) alın. Ardından sunucuyu durdurun ve şemayı yükseltin. Yeni kurulumda aşağıdaki komutlar boş katalog, cihaz kaydı ve bir görevli hesabı hazırlar. Parolayı komut satırına yazmak yerine etkileşimli istemlerde girin.
+`Panel` gerektiğinde yerel uygulamayı başlatır ve varsayılan tarayıcıyı açar. `Check` dinleyici ayarını, TLS anahtar çiftini ve şemayı kontrol eder. Güvenli varsayılan panel adresi `https://127.0.0.1:8000/`. Görevli paneli ve API istekleri doğrudan loopback bağlantısı gerektirir. Başlatma ve kapatma ayrıntıları `backend/.staff-runtime/staff.log` dosyasına yazılır. Stop yalnız bu kurulumun denetlediği sürece kontrollü kapanma ister.
+
+## İsteğe bağlı özel ağ güvenlik duvarı
+
+Aşağıdaki komutu yalnız Pi için ağ erişimi onaylandıysa yükseltilmiş PowerShell penceresinde çalıştırın. Örnekteki IP'yi Pi'nin gerçek adresiyle değiştirin.
 
 ```powershell
-.\.venv-backend\Scripts\python.exe -m backend.scripts.init_db --register-device
-.\.venv-backend\Scripts\python.exe -m backend.scripts.create_staff gorevli
+.\scripts\windows\staff.ps1 Firewall -GateAddress 192.168.1.50 -ConfirmFirewall
 ```
 
-Yalnız yetkili Windows hesabına `backend/.env`, merkezi SQLite dosyası, yedekler ve TLS özel anahtarına okuma/yazma izni verin. Anahtar ve cihaz kimliğini Pi operatörüne güvenli bir kanaldan iletin. İsteğe bağlı `DATABASE_PATH` merkezi veritabanının yerini değiştirir. Varsayılan dosya `backend/data/library.db` konumundadır.
+Kural yalnız `Private` ağ profilinde tek Pi IPv4 adresinden, yapılandırılmış HTTPS portuna ve ilgili Python programına gelen TCP trafiğini açar. Farklı bir Pi adresine geçmeden önce önceki kurala ihtiyacınız olup olmadığını gözden geçirin. Komut var olan kuralları otomatik olarak değiştirmez. [Windows Firewall kural seçenekleri](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule)
 
-## Başlatma
+## İzole geliştirme ve hesap yönetimi
 
-PEM dosya yollarını kurulumunuza göre değiştirin.
+Yeni ve ayrı bir deneme kurulumunda `Install -Development` ile loopback HTTP seçilebilir. Bu profil test verileri içindir. Çalışan bir kurulumun profili kurulum tekrarıyla değiştirilmez.
+
+Parolayı sıfırlamak veya bir hesabı devre dışı bırakmak için aşağıdaki yönetim komutuna `--reset-password`, `--disable` veya `--enable` verin. Parola sıfırlama ve devre dışı bırakma mevcut oturumları iptal eder.
 
 ```powershell
-.\.venv-backend\Scripts\python.exe -m uvicorn backend.app.main:app `
-  --host 0.0.0.0 --port 8000 --no-proxy-headers --no-access-log --timeout-graceful-shutdown 5 `
-  --ssl-certfile C:\SmartLibrarySecrets\library-chain.pem `
-  --ssl-keyfile C:\SmartLibrarySecrets\library.key
+.\.venv-backend\Scripts\python.exe -m backend.scripts.create_staff gorevli --reset-password
 ```
-
-[Görevli panelini](https://127.0.0.1:8000/) sunucu bilgisayarında açın ve görevli hesabıyla giriş yapın. Pi tarafına Windows LAN adresini verin. Windows güvenlik duvarında TCP 8000 girişini özel ağ ve Pi'nin adresiyle sınırlayın. Görevli paneli ve API'leri yalnız aynı bilgisayardan erişilir. Sunucuyu durdurmak için Ctrl+C kullanın.
-
-Yalnız bu bilgisayarda izole geliştirme için `STAFF_AUTH_MODE=development` seçin ve Uvicorn'u `--host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log` ile başlatın. Bu profilde yerel API HTTP üzerinden ve oturum gerektirmeden çalışır. Üretim verilerini bu profilde kullanmayın.
-
-## Hesap yönetimi ve görevli RFID girişi
-
-`backend.scripts.create_staff` komutuna kullanıcı adından sonra `--reset-password`, `--disable` veya `--enable` verilebilir. Parola sıfırlama ve hesabı devre dışı bırakma mevcut oturumları iptal eder.
-
-RFID Eşleştirme ekranında fiziksel kopyayı barkodla bulun, EPC alanına onaltılık etiketi girin ve eşleştirmeyi kaydedin. Alan, klavye girdisi üreten bir okuyucunun yazdığı metni de alabilir. Fiziksel okuyucu doğrulaması sonraki geliştirme aşamasındadır.

@@ -86,6 +86,7 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 5 | 500 davranışı, frontend statik servis, yeniden başlatmada kalıcılık, LAN test adımları (README), temiz klonla README denemesi | Tamam — 344 test geçti, "Stage 5" commit'i (`git log`) |
 | 6 | v0.1.0 entegrasyonu, otomatik gate/API ve tarayıcı testleri | `integration/v0.1.0` |
 | 7 | v0.1.1 görevli güvenliği, LAN TLS, SQLite işlemleri ve tarayıcı kalitesi | `development/v0.1.1`, doğrulama `docs/testing.md` |
+| 8 | v0.3.0 Windows/Pi kurulumu, cihaz sağlığı, site TLS, yedek/geri yükleme, sürüm paketi, CI | `development/v0.3.0` — backend 401, gate 111, entegrasyon+Pi 14 test geçti; fiziksel Pi/RGM6001 beklemede |
 
 Gerçek LAN testi (`--host 0.0.0.0`) yalnız Pi ile ortak testte, kullanıcıyla birlikte yapılır; sunucu kendiliğinden
 0.0.0.0'da açılmaz ve güvenlik duvarı ayarlarına dokunulmaz. Adımlar: `backend/README.md` → "Ortak LAN testi".
@@ -99,3 +100,18 @@ Bir commit kendi kodunu içeremediği için son aşamanın commit kodu bir sonra
 - Tek aktif ödünç: `one_active_loan` koşullu UNIQUE index (`loans(copy_id) WHERE returned_at IS NULL`).
 - Tüm yollar `/api/v1` önekli. Karar önceliği `DENY > REVIEW > ALLOW`. Tarihler ISO 8601 UTC (`...Z`).
 - HTTP: POST oluşturma 201, diğer başarılar 200; 400 iş kuralı, 401 cihaz, 403 erişim, 404, 409 çakışma, 422 veri.
+
+## Çalışma kuralları
+
+- Prioritize token efficiency.
+- Do not use subagents or agent teams.
+- Inspect only task-relevant files.
+- Avoid redundant analysis and verbose tool outputs.
+- Run targeted tests during implementation.
+- Run full regression tests before release commits.
+- Do not rewrite functional code unnecessarily.
+- Make routine technical decisions autonomously.
+- Keep responses concise and report in Turkish.
+- Preserve unfinished work and commit completed milestones.
+- Do not push to remote repositories without explicit authorization.
+- During context compaction, preserve task progress, technical decisions, modified files, test results and remaining blockers.

@@ -1,7 +1,8 @@
 
 import {
     USE_MOCK,
-    listDevices
+    listDevices,
+    listDeviceHealth
 } from "./api.js";
 
 import {
@@ -31,6 +32,14 @@ const pageStatus =
 // Daha önce veri alınıp alınmadığını tutma
 
 let hasData = false;
+
+const healthLabels = new Map([
+    ["healthy", "Sağlıklı"],
+    ["degraded", "Kısıtlı"],
+    ["disconnected", "Bağlantı yok"],
+    ["unavailable", "Kullanılamıyor"]
+]);
+const formatHealth = value => healthLabels.get(value) ?? "Bilinmiyor";
 
 // Cihaz istatistiklerini hesaplama
 
@@ -95,7 +104,7 @@ function formatReaderMode(mode) {
 
 // Cihaz kartlarını oluşturma
 
-function renderDevices(devices) {
+function renderDevices(devices, healthByDevice) {
 
     deviceList.replaceChildren();
 
@@ -166,6 +175,21 @@ function renderDevices(devices) {
             )
         );
 
+        const operational = healthByDevice.get(device.id);
+        card.appendChild(createDetail("Operasyon durumu", formatHealth(operational?.state)));
+        const health = operational?.health;
+        if (health) {
+            card.append(
+                createDetail("RFID okuyucu", formatHealth(health.reader)),
+                createDetail(health.output_mode === "mock" ? "GPIO (simülasyon)" : "GPIO", formatHealth(health.gpio)),
+                createDetail("Sunucu bağlantısı", formatHealth(health.backend)),
+                createDetail("Heartbeat", formatHealth(health.heartbeat)),
+                createDetail("Olay kuyruğu", formatHealth(health.queue)),
+                createDetail("Kuyrukta bekleyen / başarısız",
+                    `${health.pending ?? "—"} / ${health.failed ?? "—"}`)
+            );
+        }
+
         // Son bağlantı tarihi
 
         card.appendChild(
@@ -188,7 +212,10 @@ async function loadDevices() {
 
     try {
 
-        const devices = await listDevices();
+        const [devices, operational] = await Promise.all([
+            listDevices(),
+            listDeviceHealth().catch(() => [])
+        ]);
 
         if (!Array.isArray(devices)) {
 
@@ -198,7 +225,7 @@ async function loadDevices() {
         }
 
         renderStatistics(devices);
-        renderDevices(devices);
+        renderDevices(devices, new Map((Array.isArray(operational) ? operational : []).map(item => [item.id, item])));
 
         hasData = true;
 

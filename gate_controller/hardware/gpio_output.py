@@ -2,6 +2,7 @@
 
 import logging
 import math
+import re
 import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
@@ -33,6 +34,7 @@ class GPIOSettings:
     red: OutputPin
     buzzer: OutputPin
     cooldown: float = 1.0
+    chip: int | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "GPIOSettings":
@@ -46,7 +48,12 @@ class GPIOSettings:
                 raise ValueError(f"GPIO_{name}_ACTIVE_HIGH must be true or false")
             return OutputPin(number, polarity == "true")
 
-        return cls(pin("GREEN"), pin("RED"), pin("BUZZER"), float(env.get("GPIO_COOLDOWN_SECONDS", "1")))
+        device = env.get("SMARTLIBRARY_GPIO_DEVICE", "")
+        chip = re.fullmatch(r"/dev/gpiochip([0-9]+)", device)
+        if device and chip is None:
+            raise ValueError("SMARTLIBRARY_GPIO_DEVICE must identify a GPIO chip")
+        return cls(pin("GREEN"), pin("RED"), pin("BUZZER"), float(env.get("GPIO_COOLDOWN_SECONDS", "1")),
+                   int(chip.group(1)) if chip else None)
 
     def __post_init__(self) -> None:
         pins = (self.green, self.red, self.buzzer)
@@ -72,10 +79,11 @@ def gpiozero_pins(settings: GPIOSettings, make_factory=None) -> Iterator[Mapping
 
     if make_factory is None:
         from gpiozero.pins.lgpio import LGPIOFactory
-        make_factory = LGPIOFactory
+        factory = LGPIOFactory(chip=settings.chip)
+    else:
+        factory = make_factory()
 
     with ExitStack() as cleanup:
-        factory = make_factory()
         cleanup.callback(_safe, factory.close, "factory")
         pins = {}
         for name in ("green", "red", "buzzer"):
@@ -96,10 +104,12 @@ class GPIOOutput(BaseOutput):
         config: Config,
         settings: GPIOSettings,
         connect: Callable[[GPIOSettings], ContextManager[Mapping[str, Pin]]] = gpiozero_pins,
+        notify: Callable[[str], None] = lambda _state: None,
     ) -> None:
         self.config = config
         self.settings = settings
         self._connect = connect
+        self._notify = notify
         self._condition = threading.Condition()
         self._closed = False
         self._pending: str | None = None
@@ -165,6 +175,7 @@ class GPIOOutput(BaseOutput):
             try:
                 with self._connect(self.settings) as pins:
                     logger.info("hardware=gpio state=ready")
+                    self._notify("healthy")
                     while True:
                         if decision is None:
                             decision = self._take()
@@ -182,6 +193,7 @@ class GPIOOutput(BaseOutput):
                         decision = None
             except Exception as exc:
                 logger.error("hardware=gpio state=unavailable error=%s", type(exc).__name__)
+                self._notify("unavailable")
                 with self._condition:
                     self._ready_at = time.monotonic() + max(1.0, self.settings.cooldown)
                     self._active = self._pending = None
@@ -195,4 +207,5 @@ class GPIOOutput(BaseOutput):
             self._closed = True
             self._condition.notify_all()
         self._worker.join()
+        self._notify("disconnected")
         logger.info("hardware=gpio state=closed")

@@ -72,19 +72,24 @@ class HexLineParser:
 
 
 class TransportReader(BaseReader):
-    def __init__(self, connect: Callable[[], Transport], parser: Parser, retry_seconds: float = 2) -> None:
+    def __init__(
+        self, connect: Callable[[], Transport], parser: Parser, retry_seconds: float = 2,
+        notify: Callable[[str], None] = lambda _state: None,
+    ) -> None:
         self._connect = connect
         self._parser = parser
         self._retry_seconds = retry_seconds
         self._retry_at = 0.0
         self._transport: Transport | None = None
         self._fault: str | None = None
+        self._notify = notify
 
     def _failed(self, exc: Exception) -> None:
         error = type(exc).__name__
         if error != self._fault:
             logger.warning("hardware=rfid state=disconnected error=%s", error)
             self._fault = error
+        self._notify("unavailable" if isinstance(exc, (ImportError, PermissionError)) else "disconnected")
         self.close()
         self._retry_at = time.monotonic() + self._retry_seconds
 
@@ -99,6 +104,7 @@ class TransportReader(BaseReader):
                 self._transport = self._connect()
                 self._fault = None
                 logger.info("hardware=rfid state=connected")
+                self._notify("healthy")
             chunk = self._transport.read(timeout)
         except Exception as exc:
             self._failed(exc)
@@ -106,9 +112,13 @@ class TransportReader(BaseReader):
         if chunk is None:
             return []
         try:
-            return self._parser.feed(chunk)
+            tags = self._parser.feed(chunk)
+            if tags:
+                self._notify("healthy")
+            return tags
         except OversizedScanError:
             logger.warning("hardware=rfid state=invalid_frame")
+            self._notify("degraded")
             raise
         except Exception as exc:
             self._failed(exc)

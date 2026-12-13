@@ -89,6 +89,8 @@ def deployments(tmp_path, request, staff_password):
         "BUZZER_DURATION_SECONDS": "0.01",
         "EVENT_QUEUE_PATH": str(queue),
         "LOG_PATH": str(gate / "gate.log"),
+        "STATUS_PATH": str(gate / "status.json"),
+        "OUTPUT_MODE": "MOCK",
     }
     tls_args = []
     tls_context = True
@@ -256,6 +258,13 @@ def test_offline_event_survives_gate_and_staff_restart(deployments):
         assert pending["decision"] == "ERROR"
         assert pending["reason"] == "API_UNAVAILABLE"
         assert pending["results"] == []
+        status_path = queue.with_name("status.json")
+        report = eventually(
+            lambda: json.loads(status_path.read_text()),
+            lambda item: item["health"]["heartbeat"] == "unavailable" and item["health"]["pending"] == 1,
+        )
+        assert report["health"]["backend"] == "disconnected"
+        assert report["health"]["queue"] == "degraded"
 
     assert queued_events(queue) == [pending]
     with server(), controller() as gate:
@@ -305,6 +314,10 @@ def test_secure_deployments_preserve_session_and_verify_gate_over_tls(deployment
                            json={"device_id": "GATE_01", "reader_mode": "MOCK"}).status_code == 401
         with controller() as gate:
             eventually(lambda: get_json(client, "devices")[0]["is_online"])
+            reported = eventually(lambda: get_json(client, "devices/health")[0],
+                                  lambda value: value["state"] == "healthy")
+            assert reported["health"]["output_mode"] == "mock"
+            assert reported["health"]["pending"] == 0
             scan(gate, TAG_1)
             assert_event(client, [TAG_1], "ALLOW")
 

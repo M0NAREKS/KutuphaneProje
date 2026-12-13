@@ -2,16 +2,31 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.schemas.common import NonEmptyStr
 
 ReaderMode = Literal["MOCK", "REAL"]
+HealthState = Literal["unknown", "healthy", "degraded", "disconnected", "unavailable"]
+
+
+class GateHealth(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reader: HealthState
+    gpio: HealthState
+    backend: HealthState
+    heartbeat: HealthState
+    queue: HealthState
+    output_mode: Literal["mock", "gpio"]
+    pending: int | None = Field(ge=0, le=2**31 - 1, strict=True)
+    failed: int | None = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 class HeartbeatRequest(BaseModel):
     device_id: NonEmptyStr
     reader_mode: ReaderMode
+    health: GateHealth | None = None
 
 
 class HeartbeatResponse(BaseModel):
@@ -24,6 +39,12 @@ class Device(BaseModel):
     last_seen_at: str | None
     reader_mode: ReaderMode
     is_online: bool
+
+
+class DeviceHealth(BaseModel):
+    id: str
+    state: HealthState
+    health: GateHealth | None = None
 
 
 class Dashboard(BaseModel):

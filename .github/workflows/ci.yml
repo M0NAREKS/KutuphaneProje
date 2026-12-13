@@ -25,6 +25,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r backend/requirements-dev.txt
       - run: python -m pytest backend/tests
+      - name: Verify native Windows installation and lifecycle
+        if: runner.os == 'Windows'
+        run: python -m pytest scripts/windows
 
   gate:
     name: Gate controller (Python 3.11)
@@ -39,6 +42,8 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r gate_controller/requirements-dev.txt
       - run: python -m pytest gate_controller/tests
+      - name: Verify staged Pi installer and service configuration
+        run: python -m pytest scripts/pi
 
   integration:
     name: Separate staff and gate processes

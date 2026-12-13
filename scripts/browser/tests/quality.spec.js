@@ -185,3 +185,20 @@ test("dashboard starts the three independent reads together", async ({ page }) =
     }
     await expect(page.locator("#page-status")).toContainText("Gerçek API modu");
 });
+
+test("device operations show hardware trouble and typed queue counts", async ({ page }) => {
+    await page.route("**/api/v1/devices/health", route => route.fulfill({ json: [{
+        id: "GATE_01",
+        state: "degraded",
+        health: {
+            reader: "disconnected", gpio: "healthy", backend: "healthy", heartbeat: "healthy",
+            queue: "degraded", output_mode: "mock", pending: 5, failed: 1
+        }
+    }] }));
+    await page.goto("/devices.html");
+    const card = page.locator(".device-card").filter({ hasText: "GATE_01" });
+    await expect(card.locator(".device-detail").filter({ hasText: "Operasyon durumu" })).toContainText("Kısıtlı");
+    await expect(card.locator(".device-detail").filter({ hasText: "RFID okuyucu" })).toContainText("Bağlantı yok");
+    await expect(card.locator(".device-detail").filter({ hasText: "GPIO (simülasyon)" })).toContainText("Sağlıklı");
+    await expect(card.locator(".device-detail").filter({ hasText: "Kuyrukta bekleyen / başarısız" })).toContainText("5 / 1");
+});

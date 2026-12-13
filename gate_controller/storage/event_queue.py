@@ -94,6 +94,12 @@ class EventQueue:
         finally:
             conn.close()
 
+    def health_counts(self) -> tuple[int, int]:
+        # Sağlık ölçümü olay gövdelerini okumaz ve yazma kilidini uzun süre beklemez.
+        with closing(sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True, timeout=0.2)) as conn:
+            rows = dict(conn.execute("SELECT status, count(*) FROM pending_events GROUP BY status"))
+        return rows.get("PENDING", 0), rows.get("FAILED", 0)
+
     def get_failed_events(self) -> List[Dict[str, Any]]:
         conn = self._connect()
         try:

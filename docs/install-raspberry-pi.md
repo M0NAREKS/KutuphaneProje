@@ -79,3 +79,69 @@ Bu iki genel biçim RGM6001'e özgü değildir. Ham kayıt bunlardan birine uyuy
 ```
 
 Okuyucu kopunca bekleyen eksik tarama ve ayrıştırıcı tamponu temizlenir. Yazılım yaklaşık iki saniyede bir yalnız yapılandırılmış USB konumu, VID:PID ve arayüzü yeniden açmayı dener. Okuyucu ve GPIO durumları `hardware=rfid` ve `hardware=gpio` alanlarıyla kayda geçer. [Fiziksel kabul listesi](rfid-gpio-acceptance.md)
+
+## v0.3.0 hizmet kurulumu
+
+Depo veya Raspberry Pi dağıtım paketinin kökünde çalışın. Raspberry Pi OS üzerinde Python 3.11 veya üzeri, `python3-venv` ve systemd gerekir. Kurulum sanal ortama Python paketlerini yükler. Yeni ayar dosyası yalnız ilk kurulumda oluşturulur. Sonraki kurulumlar mevcut ayarları, kuyruk veritabanını, günlükleri ve sağlık durumunu korur.
+
+```bash
+sudo apt install python3-venv
+sudo python3 scripts/pi/install.py
+sudoedit /etc/smartlibrary-gate/gate.env
+sudo python3 scripts/pi/install.py --activate
+```
+
+İlk kurulumda hazır bir dosya kullanmak için `--config /güvenli/yol/gate.env` verin. Yoksa şablon yüklenir. Şablondaki cihaz anahtarını geçerli anahtarla değiştirip HTTPS adresini belirtin. Özel CA kullanılıyorsa yalnız açık kök sertifikasını örneğin `/etc/smartlibrary-gate/library-root-ca.pem` altına koyun ve `TLS_CA_FILE` değerini bu dosyaya yönlendirin. Hizmet hesabı sertifikayı okuyabilmelidir. TLS ve cihaz kimliği önceki sürümle aynı kuralları izler.
+
+Hizmet uygulama sürümlerini `/opt/smartlibrary-gate/releases/` altında tutar. `current` bağlantısı tamamlanmış sürüme atomik olarak geçirilir. Olay kuyruğu `/var/lib/smartlibrary-gate/events.db`, sağlık özeti `/var/lib/smartlibrary-gate/status.json` ve günlükler `/var/log/smartlibrary-gate/` altındadır. Bu yollar systemd tarafından ayarlanır.
+
+### Manuel v0.2.0 kurulumundan geçiş
+
+Eski kapı sürecini normal şekilde durdurun. Yeni kurulumu `--activate` kullanmadan, ilk seferinde `--config /güvenli/yol/gate.env` ile hazırlayın. Eski yapılandırmadaki `EVENT_QUEUE_PATH` dosyasını belirleyin. Aşağıdaki kopya yalnız hedef hiç oluşturulmadıysa yerleşir. Hedefte önceden bir kuyruk varsa iki dosyayı da koruyun ve ayrı ayrı değerlendirin.
+
+```bash
+OLD_QUEUE=/eski/kurulum/storage/events.db
+sudo sh -c '
+  set -eu
+  dir=/var/lib/smartlibrary-gate
+  tmp=$(mktemp "$dir/.queue-import.XXXXXX")
+  trap '\''rm -f "$tmp"'\'' EXIT
+  cp "$1" "$tmp"
+  chmod 600 "$tmp"
+  chown smartlibrary-gate:smartlibrary-gate "$tmp"
+  ln "$tmp" "$dir/events.db"
+' sh "$OLD_QUEUE"
+sudo python3 scripts/pi/install.py --activate
+```
+
+Systemd altında MOCK okuyucu terminal beklemeden çalışır. Heartbeat ve kuyruk yeniden denemeleri devam eder. Manuel mock taraması için ayrı bir deneme ortamı kullanın. Hizmet beklenmeyen hatada beş saniye sonra yeniden başlar ve iki dakikada beş başlangıçla sınırlanır. Yerel kapatma işlemi için yirmi saniye tanınır.
+
+```bash
+sudo systemctl status smartlibrary-gate
+sudo systemctl restart smartlibrary-gate
+sudo systemctl stop smartlibrary-gate
+sudo systemctl start smartlibrary-gate
+sudo journalctl -u smartlibrary-gate -n 80 --no-pager
+cd /opt/smartlibrary-gate/current
+sudo -u smartlibrary-gate ./venv/bin/python \
+  -m gate_controller.preflight --env-file /etc/smartlibrary-gate/gate.env
+sudo -u smartlibrary-gate env STATUS_PATH=/var/lib/smartlibrary-gate/status.json \
+  ./venv/bin/python -m gate_controller.health --env-file /etc/smartlibrary-gate/gate.env
+```
+
+Ön kontrol TLS yapılandırmasını doğrular ve aygıt görünürlüğünü raporlar. Backend'e bağlanmaz ve çıkış pinlerini etkinleştirmez. `--require-hardware` seçeneği seçili donanım görünmüyorsa başarısız çıkış durumu verir.
+
+### Fiziksel aygıta yetki
+
+MOCK kurulumu fiziksel aygıt yetkisi vermez. Fiziksel kabul sırasında seçilen profil için yukarıdaki GPIO/RFID ayarlarını hazırlayın. Gerekirse `python3-lgpio` ve `acl` sistem paketlerini kurun. Kurulum seçeneklerine keşifte doğrulanan düğümleri verin. USB okuyucu ve GPIO bağımsızdır; sadece kullandığınız seçenekleri geçin.
+
+```bash
+sudo apt install python3-lgpio acl
+# READER_NODE ve GPIO_NODE değişkenlerine keşifte doğrulanan /dev yollarını yazın.
+sudo python3 scripts/pi/install.py --hardware --reader-device "$READER_NODE" \
+  --gpio-device "$GPIO_NODE" --activate
+```
+
+Kurucu yalnız verilen düğümler için systemd aygıt izni ve hizmet hesabına özel ACL tanımlar. Kalıcı udev kuralı USB okuyucunun doğrulanan USB portunu, VID:PID kimliğini ve düğümünü eşleştirir. GPIO Zero seçilen gpiochip'i açar. Donanım servisten sonra takılırsa ya da çekirdek başka aygıt numarası atarsa yeniden keşif yapın, gerekirse yeni düğümle kurulum komutunu tekrarlayın ve hizmeti yeniden başlatın. Cihaz erişimi kart düzeyinde fiziksel olarak doğrulanmayı bekliyor. [Fiziksel kabul listesi](rfid-gpio-acceptance.md)
+
+Güncelleme simülasyonu veya paket kontrolü için root yetkisi gerektirmeyen `python3 scripts/pi/install.py --stage /tmp/gate-staging` komutu vardır. Bu mod Python bağımlılıklarını yükler ve dosya yerleşimini hazırlar. Kullanıcı, ACL ve çalışan systemd ayarlarını değiştirmez.

@@ -7,9 +7,18 @@ from pathlib import Path
 from backend.app.database import transaction
 from backend.app.staff_auth import AUTH_SCHEMA_STATEMENTS
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 LIBRARY_TABLES = frozenset({"books", "book_copies", "members", "loans", "devices", "gate_events"})
-CURRENT_TABLES = LIBRARY_TABLES | {"staff_users", "staff_sessions", "staff_login_window"}
+AUTH_TABLES = frozenset({"staff_users", "staff_sessions", "staff_login_window"})
+CURRENT_TABLES = LIBRARY_TABLES | AUTH_TABLES | {"device_health"}
+DEVICE_HEALTH_STATEMENTS = (
+    """
+    CREATE TABLE device_health (
+        device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+        health_json TEXT NOT NULL
+    )
+    """,
+)
 
 SCHEMA_STATEMENTS = (
     """
@@ -103,7 +112,7 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
     version = schema_version(conn)
     if not 0 <= version <= SCHEMA_VERSION:
         raise SchemaError(f"Unsupported database schema version: {version}")
-    migrations = (SCHEMA_STATEMENTS, AUTH_SCHEMA_STATEMENTS)
+    migrations = (SCHEMA_STATEMENTS, AUTH_SCHEMA_STATEMENTS, DEVICE_HEALTH_STATEMENTS)
     for next_version, statements in enumerate(migrations[version:], start=version + 1):
         for statement in statements:
             conn.execute(statement)

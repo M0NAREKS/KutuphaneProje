@@ -336,6 +336,10 @@ export function listDevices() {
     return request("/devices");
 }
 
+export function listDeviceHealth() {
+    return USE_MOCK ? Promise.resolve([]) : request("/devices/health");
+}
+
 // ======================================
 // RFID KONTROL GEÇMİŞİ
 // ======================================

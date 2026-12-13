@@ -108,5 +108,53 @@ def test_backup_command_and_restore_command(test_env_file, test_settings, tmp_pa
     backup = tmp_path / "backup.db"
     restored = tmp_path / "restored.db"
     main(["backup", str(backup), "--env-file", str(test_env_file)])
-    main(["restore", str(backup), str(restored)])
+    main(["restore", str(backup), str(restored), "--yes"])
     assert backup.is_file() and restored.is_file()
+
+
+def test_backup_verify_leaves_snapshot_unchanged(seeded_settings, tmp_path):
+    snapshot = tmp_path / "snapshot.db"
+    create_snapshot(seeded_settings.database_path, snapshot)
+    original = snapshot.read_bytes()
+    main(["verify", str(snapshot)])
+    assert snapshot.read_bytes() == original
+
+
+def test_restore_requires_confirmation(seeded_settings, tmp_path, monkeypatch):
+    target = tmp_path / "restored.db"
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    with pytest.raises(SystemExit, match="2"):
+        main(["restore", str(seeded_settings.database_path), str(target)])
+    assert not target.exists()
+
+
+def test_interactive_restore_accepts_only_explicit_confirmation(seeded_settings, tmp_path, monkeypatch):
+    target = tmp_path / "restored.db"
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda _: "no")
+    with pytest.raises(SystemExit, match="1"):
+        main(["restore", str(seeded_settings.database_path), str(target)])
+    assert not target.exists()
+    monkeypatch.setattr("builtins.input", lambda _: "RESTORE")
+    main(["restore", str(seeded_settings.database_path), str(target)])
+    main(["verify", str(target)])
+
+
+def test_v2_backup_restores_and_migrates_without_touching_source(seeded_settings, tmp_path):
+    source = seeded_settings.database_path
+    with open_connection(source) as conn:
+        conn.execute("DROP TABLE device_health")
+        conn.execute("PRAGMA user_version = 2")
+        conn.execute("UPDATE books SET title = 'Kept during migration' WHERE id = 1")
+    snapshot = tmp_path / "v2-backup.db"
+    restored = tmp_path / "new-library.db"
+    create_snapshot(source, snapshot)
+    main(["verify", str(snapshot)])
+    create_snapshot(snapshot, restored, restore=True)
+    with open_connection(source) as conn:
+        assert schema_version(conn) == 2
+    with open_connection(restored) as conn:
+        assert schema_version(conn) == SCHEMA_VERSION
+        assert conn.execute("SELECT title FROM books WHERE id = 1").fetchone()[0] == "Kept during migration"
+        assert conn.execute("SELECT COUNT(*) FROM loans WHERE returned_at IS NULL").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM device_health").fetchone()[0] == 0

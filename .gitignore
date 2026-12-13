@@ -18,6 +18,8 @@ venv/
 *.key
 *.p12
 *.pfx
+backend/windows-listener.json
+backend/.staff-runtime/
 
 # SQLite veritabanları
 *.db
@@ -36,6 +38,7 @@ venv/
 # Loglar
 *.log
 logs/
+/gate_controller/storage/status.json
 
 # Playwright
 node_modules/

@@ -11,6 +11,10 @@ class ApiUnavailableError(Exception):
     pass
 
 
+class HeartbeatServerError(ApiUnavailableError):
+    """Sunucuya erişildi ancak heartbeat sunucuda tamamlanamadı."""
+
+
 class InvalidResponseError(Exception):
     pass
 
@@ -160,15 +164,17 @@ class ApiClient:
             raise ApiUnavailableError(f"Sunucu hatası: {response.status_code}")
         raise InvalidResponseError(f"Beklenmeyen durum kodu: {response.status_code}")
 
-    def send_heartbeat(self) -> None:
+    def send_heartbeat(self, health: dict | None = None) -> None:
         payload = {
             "device_id": self.config.device_id,
             "reader_mode": self.config.reader_mode,
         }
+        if health is not None:
+            payload["health"] = health
         response = self._post("/api/v1/devices/heartbeat", payload)
 
         if response.status_code >= 500:
-            raise ApiUnavailableError(f"Heartbeat sunucu hatası: {response.status_code}")
+            raise HeartbeatServerError(f"Heartbeat sunucu hatası: {response.status_code}")
         if response.status_code != 200:
             raise InvalidResponseError(f"Heartbeat HTTP {response.status_code}")
         try:

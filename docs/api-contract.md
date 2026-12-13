@@ -1,4 +1,4 @@
-# API Sözleşmesi — Akıllı Kütüphane Sistemi v0.1.1
+# API Sözleşmesi — Akıllı Kütüphane Sistemi v0.3.0
 
 Bu belge Windows görevli uygulaması, Raspberry Pi kapı denetleyicisi ve tarayıcı arayüzü arasındaki sözleşmeyi tanımlar.
 Kaynak: `docs/01_Backend_ve_Veritabani.pdf` sayfa 5–9 ve ekip kararları (bkz. [Ekip kararları](#ekip-kararları)).
@@ -115,6 +115,7 @@ Tümü `/api/v1` önekli ve yalnız loopback'ten kabul edilir (`/health` hariç)
 | `POST /loans/borrow` | `member_id`, `copy_id` | `201` `Loan` |
 | `POST /loans/return` | `copy_id` | `200` `Loan` |
 | `GET /devices` | — | `200` `Device[]` |
+| `GET /devices/health` | — | `200` `{id, state, health}[]` |
 | `GET /gate/events` | Sorgu: `limit`, `decision`, `from`, `to` | `200` `GateEvent[]` |
 | `GET /dashboard` | — | `200` `Dashboard` |
 
@@ -364,6 +365,10 @@ Gate istemcisi olay gövdesini yerel SQLite kuyruğunda saklar. Ağ ve sunucu ha
 ```
 
 Yanıt `200` `{"ok": true}`.
+
+Gate v0.3.0 isteğe bağlı `health` nesnesini heartbeat'e ekleyebilir. Nesne `reader`, `gpio`, `backend`, `heartbeat` ve `queue` bileşen durumlarını, `output_mode` (`mock` veya `gpio`) ve `pending`/`failed` kuyruk sayılarını taşır. Sayılar bilinmiyorsa `null` olabilir. Durumlar `unknown`, `healthy`, `degraded`, `disconnected` ve `unavailable` değerlerinden biridir. Paylaşım alanları sınırlıdır ve kimlik bilgisi içermez.
+
+`GET /devices/health` aynı bilginin oturum korumalı görevli görünümüdür. Eski gate sürümleri `health` olmadan heartbeat gönderebilir. Cihaz çevrim dışı olduğunda son bileşen bilgisi güncelmiş gibi gösterilmez. Mevcut `/devices` ve heartbeat yanıt biçimleri korunur.
 
 - `reader_mode` ∈ `MOCK`, `REAL` → aksi halde 422.
 - Sunucu cihazın `last_seen_at` değerini **kendi UTC saatiyle** ve `reader_mode` değerini istektekiyle günceller.

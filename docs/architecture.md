@@ -1,4 +1,4 @@
-# Mimari — Akıllı Kütüphane Sistemi v0.1.1
+# Mimari — Akıllı Kütüphane Sistemi v0.3.0
 
 Kaynak: `docs/01_Backend_ve_Veritabani.pdf`. Uç ayrıntıları için `docs/api-contract.md`, testler için `docs/test-scenarios.md`.
 
@@ -180,7 +180,7 @@ Son heartbeat 30 saniyeden eskiyse veya hiç gelmemişse cihaz çevrim dışıd�
 - Raspberry Pi üzerinde `gate_controller/.env` ile sunucu adresi, aynı cihaz kimliği ve anahtar, zaman aralıkları ve yerel kuyruk konumu ayarlanır. Gate denetleyicisi ayrı bir Python ortamında çalışır. [Raspberry Pi kurulum kılavuzu](install-raspberry-pi.md)
 - WSL2 üzerinde iki uygulama ayrı terminallerde başlatılabilir. [Geliştirme komutları](../README.md#wsl2-üzerinde-başlatma) ve [test komutları](testing.md) depo kökündeki yerleşimi kullanır.
 
-## 7. Kapsam dışı (v0.1.1)
+## 7. Kapsam dışı (v0.3.0)
 
 - Gerçek RFID okuyucu sürücüsü, GPIO, RF güç ayarı, mekanik kapı (Pi tarafı / sonraki sürüm).
 - Silme uçları, sunucu tarafı arama ve sayfalama (`gate/events` filtreleri hariç).

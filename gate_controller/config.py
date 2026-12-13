@@ -12,6 +12,7 @@ GATE_DIR = Path(__file__).resolve().parent
 DEFAULT_ENV_FILE = GATE_DIR / ".env"
 DEFAULT_QUEUE_PATH = GATE_DIR / "storage" / "events.db"
 DEFAULT_LOG_PATH = GATE_DIR / "logs" / "gate_controller.log"
+DEFAULT_STATUS_PATH = GATE_DIR / "storage" / "status.json"
 
 
 def _local_path(value: str) -> Path:
@@ -52,6 +53,7 @@ class Config:
     event_queue_path: Path = DEFAULT_QUEUE_PATH
     log_path: Path = DEFAULT_LOG_PATH
     tls_ca_file: Path | None = None
+    status_path: Path = DEFAULT_STATUS_PATH
 
     @classmethod
     def from_env(cls, env_file: Path = DEFAULT_ENV_FILE, *, mode: str | None = None) -> "Config":
@@ -135,4 +137,5 @@ class Config:
             event_queue_path=_local_path(setting("EVENT_QUEUE_PATH", defaults.event_queue_path)),
             log_path=_local_path(setting("LOG_PATH", defaults.log_path)),
             tls_ca_file=tls_ca_file,
+            status_path=_local_path(setting("STATUS_PATH", defaults.status_path)),
         )

@@ -42,3 +42,25 @@ Windows'ta yerel çalışan FastAPI ile WSL2'de çalışan gate CLI, WSL sanal E
 WSL2 üzerinde Python 3.12 ile 500 tekrarlı, 256 benzersiz EPC içeren örnek veritabanı ölçümünde her doğrulama 256 SQL `SELECT` yerine 1 sorgu çalıştırdı. Medyan süre 0,664 ms'den 0,322 ms'ye düştü. Linux/Python 3.11 üzerinde 10.000 sıradaki olay ve erişilemeyen sunucu ile yapılan beş tekrarlı ölçümde bir yeniden gönderim geçişi 127,67 ms'den 0,29 ms'ye, tepe Python bellek ayırması yaklaşık 30 MiB'den 10,3 KiB'ye düştü. Bunlar yerel sentetik ölçümlerdir.
 
 Cihaz üzerinde kabul testi için [Windows](install-windows.md) ve [Raspberry Pi](install-raspberry-pi.md) kurulumlarını kullanın. Gerçek ağda heartbeat, ALLOW, DENY, REVIEW ve bağlantı kesilip geri geldiğinde ERROR olayının sisteme tek kez yazılması gözlenebilir. [Örnek EPC ve karar sırası](test-scenarios.md)
+
+## v0.3.0 dağıtım doğrulaması
+
+| Ortam ve paket | Sonuç |
+|---|---:|
+| Ubuntu WSL2 backend | 401 geçti |
+| Linux/Python 3.11 gate | 111 geçti |
+| Ayrı süreç entegrasyonu ve dağıtım araçları | 8 geçti |
+| Chromium Playwright | 18 geçti |
+| Pi kurulum simülasyonu | 6 geçti |
+| Yerel Windows Python 3.12 backend | 400 geçti, 1 POSIX testi atlandı |
+| Yerel Windows PowerShell dağıtım regresyonu | 1 geçti |
+
+Windows'ta tekrar kurulum, v2 şemasından yükseltme, konfigürasyon kontrolü ve süreç yeniden başlatma çalıştırıldı. Ayrı bir Windows denemesinde site CA'sıyla HTTPS, oturum açma ve cihaz heartbeat'i doğrulandı. Geçici Pi staging dizininde gerçek sanal ortam kuruldu, tekrar kurulum ve sürüm geçişi denendi. Taşınan systemd birimi `systemd-analyze verify` ile kontrol edildi. Staging uygulaması giriş terminali olmadan çalıştı, SIGTERM ile durdu ve yeniden başlatıldığında SQLite dosyasını korudu. Fiziksel Pi, udev/ACL uygulaması ve GPIO/RFID kabulü beklemededir.
+
+`fc3aba1` kaynak koduyla oluşturulan v2 SQLite veritabanının yedeği doğrulandı. Yeni bir v3 dosyasına geri yüklemede kitap ve ödünç kayıtları korundu. GitHub Actions iş akışı yerel `actionlint` doğrulamasından geçti.
+
+Sürüm paketini yalnız Git commit'inden üretmek için ebeveyn dizini var olan yeni bir hedef verin.
+
+```bash
+python3 scripts/deployment/package_release.py /yol/SmartLibrary-v0.3.0.zip --ref HEAD
+```

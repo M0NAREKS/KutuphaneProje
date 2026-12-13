@@ -2,7 +2,7 @@
 
 import os
 import select
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from pathlib import Path
 
@@ -85,7 +85,20 @@ def _serial_options(env: Mapping[str, str]) -> dict:
                 xonxoff=flow == "xonxoff", rtscts=flow == "rtscts", dsrdtr=flow == "dsrdtr")
 
 
-def build_usb_reader(env: Mapping[str, str]) -> TransportReader:
+def find_reader_node(usb_device: str, interface: str, identity: str, kind: str) -> dict:
+    nodes = [
+        node
+        for device in discover()
+        if device["device"] == usb_device and f"{device['vid']}:{device['pid']}" == identity
+        for entry in device["interfaces"] if entry["interface"] == f"{usb_device}:{interface}"
+        for node in entry["nodes"] if node["kind"] == kind
+    ]
+    if len(nodes) != 1:
+        raise OSError("Configured USB interface missing or ambiguous")
+    return nodes[0]
+
+
+def build_usb_reader(env: Mapping[str, str], notify: Callable[[str], None] = lambda _state: None) -> TransportReader:
     import re
 
     transport = env.get("RFID_TRANSPORT", "").strip().lower()
@@ -108,19 +121,10 @@ def build_usb_reader(env: Mapping[str, str]) -> TransportReader:
     options = _serial_options(env) if transport == "serial" else {}
 
     def connect():
-        nodes = [
-            node
-            for device in discover()
-            if device["device"] == usb_device and f"{device['vid']}:{device['pid']}" == identity
-            for entry in device["interfaces"] if entry["interface"] == f"{usb_device}:{interface}"
-            for node in entry["nodes"] if node["kind"] == kind
-        ]
-        if len(nodes) != 1:
-            raise OSError("Configured USB interface missing or ambiguous")
-        node = nodes[0]
+        node = find_reader_node(usb_device, interface, identity, kind)
         path = Path(node["node"])
         if transport == "serial":
             return SerialTransport(path, node["major_minor"], options)
         return HIDTransport(open_read_only(path, node["major_minor"]))
 
-    return TransportReader(connect, parser())
+    return TransportReader(connect, parser(), notify=notify)

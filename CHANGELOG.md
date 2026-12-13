@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## v0.3.0 (sürüm adayı)
+
+- Windows ve Raspberry Pi için tekrar çalıştırılabilir kurulum ve yükseltme komutları eklendi.
+- Pi hizmeti systemd altında ayrılmış kullanıcıyla çalışır. Cihaz ve olay kuyruğu sağlığı yerel teşhis çıktısına ve görevli paneline eklendi.
+- Site sertifikası üretme ve doğrulama, çevrimiçi yedek doğrulama ve açık onaylı geri yükleme akışları eklendi.
+- Dağıtım kontrol listesi, sorun giderme kılavuzu ve temiz kurulum ZIP'i iş akışı eklendi.
+
 ## v0.2.0 (geliştirme)
 
 - Yapılandırılabilir GPIO Zero çıkışı, kesilebilir alarm zamanlaması ve bağlantı toparlamalı genel seri/HID okuma katmanı eklendi. Sahte donanım testleri ve fiziksel kabul listesi hazırlandı.

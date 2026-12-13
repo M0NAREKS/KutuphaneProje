@@ -8,12 +8,12 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from gate_controller.config import DEFAULT_ENV_FILE, Config, read_environment
-from gate_controller.hardware.gpio_output import GPIOOutput, GPIOSettings
+from gate_controller.config import DEFAULT_ENV_FILE
+from gate_controller.hardware.gpio_output import GPIOOutput
 from gate_controller.hardware.mock_output import MockOutput
+from gate_controller.health import GateMonitor
 from gate_controller.readers.base_reader import BaseReader, OversizedScanError, ReaderDisconnected
-from gate_controller.readers.mock_reader import MockReader
-from gate_controller.readers.usb_transport import build_usb_reader
+from gate_controller.runtime import load_runtime
 from gate_controller.services.api_client import ApiClient
 from gate_controller.services.gate_service import GateService
 from gate_controller.services.heartbeat import HeartbeatWorker
@@ -81,19 +81,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Smart Library Gate Controller")
     parser.add_argument("--mode", choices=["mock", "real"], help="Override READER_MODE")
     parser.add_argument("--env-file", type=Path, help="Override gate_controller/.env")
+    parser.add_argument("--service", action="store_true", help="Keep MOCK running without terminal input")
     args = parser.parse_args()
+    monitor = None
+
+    def notify_reader(state: str) -> None:
+        if monitor is not None:
+            monitor.set_reader(state)
 
     if args.env_file is not None and not args.env_file.is_file():
         parser.error(f"Environment file does not exist: {args.env_file}")
     try:
-        env_file = args.env_file or DEFAULT_ENV_FILE
-        config = Config.from_env(env_file, mode=args.mode)
-        env = read_environment(env_file)
-        output_mode = env.get("OUTPUT_MODE", "mock").strip().lower()
-        if output_mode not in {"mock", "gpio"}:
-            raise ValueError("OUTPUT_MODE must be MOCK or GPIO")
-        gpio = GPIOSettings.from_env(env) if output_mode == "gpio" else None
-        reader = MockReader() if config.reader_mode == "MOCK" else build_usb_reader(env)
+        config, output_mode, gpio, reader = load_runtime(
+            args.env_file or DEFAULT_ENV_FILE, mode=args.mode, service=args.service,
+            notify_reader=notify_reader,
+        )
     except ValueError as exc:
         parser.error(str(exc))
 
@@ -109,14 +111,16 @@ def main() -> None:
         return shutdown_requested
 
     event_queue = EventQueue(config.event_queue_path)
+    monitor = GateMonitor(config.status_path, config.reader_mode, output_mode, event_queue.health_counts)
     tag_filter = TagFilter(config.tag_batch_window_ms, config.tag_absence_reset_seconds)
     try:
         api_client = ApiClient(config)
     except ValueError as exc:
         parser.error(str(exc))
-    output = GPIOOutput(config, gpio) if gpio is not None else MockOutput(config, should_stop=should_stop)
+    output = (GPIOOutput(config, gpio, notify=monitor.set_gpio)
+              if gpio is not None else MockOutput(config, should_stop=should_stop))
     gate_service = GateService(config, api_client, output, event_queue)
-    heartbeat = HeartbeatWorker(api_client, config.heartbeat_interval_seconds)
+    heartbeat = HeartbeatWorker(api_client, config.heartbeat_interval_seconds, monitor)
     stop_event = threading.Event()
 
     def retry_loop() -> None:
@@ -133,6 +137,7 @@ def main() -> None:
         for sig in (signal.SIGINT, signal.SIGTERM)
     }
     try:
+        monitor.publish()
         heartbeat.start()
         retry_thread.start()
         run_read_loop(reader, gate_service, tag_filter, should_stop)
@@ -145,6 +150,7 @@ def main() -> None:
             retry_thread.join()
         reader.close()
         api_client.close()
+        monitor.publish(running=False)
         for sig, handler in handlers.items():
             signal.signal(sig, handler)
 
