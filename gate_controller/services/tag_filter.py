@@ -74,3 +74,8 @@ class TagFilter:
         self._batch_start = None
         self._oversized = False
         return ready
+
+    def discard_batch(self) -> None:
+        for epc in self._current_batch:
+            self._last_seen.pop(epc, None)
+        self.flush_batch()

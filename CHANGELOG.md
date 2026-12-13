@@ -2,6 +2,8 @@
 
 ## v0.2.0 (geliştirme)
 
+- Yapılandırılabilir GPIO Zero çıkışı, kesilebilir alarm zamanlaması ve bağlantı toparlamalı genel seri/HID okuma katmanı eklendi. Sahte donanım testleri ve fiziksel kabul listesi hazırlandı.
+
 - Raspberry Pi OS için USB arayüz keşfi, seçili HID ve usbmon ham veri yakalama araçları ve RGM6001 teşhis kılavuzu eklendi. Gerçek okuyucu adaptörü USB protokolü ve donanım kanıtı bekliyor.
 
 ## v0.1.1 (sürüm adayı)

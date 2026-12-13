@@ -14,4 +14,4 @@ EPC'ler varsayılan olarak 500 ms boyunca gruplanır. Yeniden taramak için ayn�
 
 Bağlantı geri geldiğinde bekleyen kayıtlar aynı olay kimlikleriyle gönderilir. Her yeniden deneme geçişi en fazla 100 kaydı ele alır. Çakışan, sunucu doğrulamasından geçemeyen veya okunamayan yerel kayıtlar kuyruk veritabanında `FAILED` olarak incelenebilir. Kuyruk dosyasını güncellemeler arasında koruyun. Yerel uygulama kayıtları 1 MiB dosyalar halinde döndürülür ve üç arşiv tutulur.
 
-Mock okuyucu terminal girdisiyle çalışır. Bu sürümde systemd birimi yerine etkileşimli başlatma kullanılır. Gerçek donanım bağdaştırıcıları sonraki aşamaya aittir.
+Mock okuyucu terminal girdisiyle çalışır. Bu sürümde systemd birimi yerine etkileşimli başlatma kullanılır. GPIO ve genel USB profilleri ayrı seçilir. RGM6001 uyumluluğu fiziksel kanıt bekliyor. [Donanım kurulumu](../docs/install-raspberry-pi.md#v020-donanım-seçenekleri) · [Fiziksel kabul](../docs/rfid-gpio-acceptance.md)

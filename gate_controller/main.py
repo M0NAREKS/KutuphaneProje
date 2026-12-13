@@ -8,10 +8,12 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from gate_controller.config import DEFAULT_ENV_FILE, Config
+from gate_controller.config import DEFAULT_ENV_FILE, Config, read_environment
+from gate_controller.hardware.gpio_output import GPIOOutput, GPIOSettings
 from gate_controller.hardware.mock_output import MockOutput
-from gate_controller.readers.base_reader import BaseReader, OversizedScanError
+from gate_controller.readers.base_reader import BaseReader, OversizedScanError, ReaderDisconnected
 from gate_controller.readers.mock_reader import MockReader
+from gate_controller.readers.usb_transport import build_usb_reader
 from gate_controller.services.api_client import ApiClient
 from gate_controller.services.gate_service import GateService
 from gate_controller.services.heartbeat import HeartbeatWorker
@@ -53,6 +55,9 @@ def run_read_loop(
         oversized = False
         try:
             tags = reader.read_tags(timeout_seconds=min(wait, 1.0) if wait is not None else 1.0)
+        except ReaderDisconnected:
+            tag_filter.discard_batch()
+            continue
         except OversizedScanError:
             tags = []
             oversized = True
@@ -81,14 +86,19 @@ def main() -> None:
     if args.env_file is not None and not args.env_file.is_file():
         parser.error(f"Environment file does not exist: {args.env_file}")
     try:
-        config = Config.from_env(args.env_file or DEFAULT_ENV_FILE, mode=args.mode)
+        env_file = args.env_file or DEFAULT_ENV_FILE
+        config = Config.from_env(env_file, mode=args.mode)
+        env = read_environment(env_file)
+        output_mode = env.get("OUTPUT_MODE", "mock").strip().lower()
+        if output_mode not in {"mock", "gpio"}:
+            raise ValueError("OUTPUT_MODE must be MOCK or GPIO")
+        gpio = GPIOSettings.from_env(env) if output_mode == "gpio" else None
+        reader = MockReader() if config.reader_mode == "MOCK" else build_usb_reader(env)
     except ValueError as exc:
         parser.error(str(exc))
-    if config.reader_mode == "REAL":
-        parser.error("Gerçek donanım modu (RGM6001 / GPIO) v0.2 sürümünde desteklenecektir.")
 
     setup_logging(config.log_path)
-    logger.info("Device: %s | Mode: %s", config.device_id, config.reader_mode)
+    logger.info("Device: %s | Reader: %s | Output: %s", config.device_id, config.reader_mode, output_mode.upper())
     shutdown_requested = False
 
     def request_shutdown(*_) -> None:
@@ -98,14 +108,13 @@ def main() -> None:
     def should_stop() -> bool:
         return shutdown_requested
 
-    reader = MockReader()
-    output = MockOutput(config, should_stop=should_stop)
     event_queue = EventQueue(config.event_queue_path)
     tag_filter = TagFilter(config.tag_batch_window_ms, config.tag_absence_reset_seconds)
     try:
         api_client = ApiClient(config)
     except ValueError as exc:
         parser.error(str(exc))
+    output = GPIOOutput(config, gpio) if gpio is not None else MockOutput(config, should_stop=should_stop)
     gate_service = GateService(config, api_client, output, event_queue)
     heartbeat = HeartbeatWorker(api_client, config.heartbeat_interval_seconds)
     stop_event = threading.Event()
@@ -130,11 +139,11 @@ def main() -> None:
     finally:
         logger.info("[SYSTEM] Shutting down...")
         stop_event.set()
+        output.close()
         heartbeat.stop()
         if retry_thread.ident is not None:
             retry_thread.join()
         reader.close()
-        output.close()
         api_client.close()
         for sig, handler in handlers.items():
             signal.signal(sig, handler)

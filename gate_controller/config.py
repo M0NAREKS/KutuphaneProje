@@ -28,6 +28,12 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def read_environment(env_file: Path) -> dict[str, str]:
+    values = {key: value for key, value in dotenv_values(env_file).items() if value is not None}
+    values.update(os.environ)
+    return values
+
+
 @dataclass(frozen=True)
 class Config:
     device_id: str = "GATE_01"
@@ -50,8 +56,7 @@ class Config:
     @classmethod
     def from_env(cls, env_file: Path = DEFAULT_ENV_FILE, *, mode: str | None = None) -> "Config":
         defaults = cls()
-        values = {key: value for key, value in dotenv_values(env_file).items() if value is not None}
-        values.update(os.environ)
+        values = read_environment(env_file)
 
         def setting(name: str, default: object) -> str:
             value = values.get(name, str(default)).strip()
@@ -126,6 +131,7 @@ class Config:
             green_led_duration_seconds=number("GREEN_LED_DURATION_SECONDS", defaults.green_led_duration_seconds, allow_zero=True),
             red_led_duration_seconds=number("RED_LED_DURATION_SECONDS", defaults.red_led_duration_seconds, allow_zero=True),
             buzzer_duration_seconds=number("BUZZER_DURATION_SECONDS", defaults.buzzer_duration_seconds, allow_zero=True),
+            short_blink_seconds=number("SHORT_BLINK_SECONDS", defaults.short_blink_seconds, allow_zero=True),
             event_queue_path=_local_path(setting("EVENT_QUEUE_PATH", defaults.event_queue_path)),
             log_path=_local_path(setting("LOG_PATH", defaults.log_path)),
             tls_ca_file=tls_ca_file,
