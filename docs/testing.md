@@ -43,7 +43,7 @@ WSL2 üzerinde Python 3.12 ile 500 tekrarlı, 256 benzersiz EPC içeren örnek v
 
 Cihaz üzerinde kabul testi için [Windows](install-windows.md) ve [Raspberry Pi](install-raspberry-pi.md) kurulumlarını kullanın. Gerçek ağda heartbeat, ALLOW, DENY, REVIEW ve bağlantı kesilip geri geldiğinde ERROR olayının sisteme tek kez yazılması gözlenebilir. [Örnek EPC ve karar sırası](test-scenarios.md)
 
-## v0.3.0 dağıtım doğrulaması
+## v0.3.0 ve v0.4.0 dağıtım doğrulaması
 
 | Ortam ve paket | Sonuç |
 |---|---:|
@@ -62,5 +62,17 @@ Windows'ta tekrar kurulum, v2 şemasından yükseltme, konfigürasyon kontrolü 
 Sürüm paketini yalnız Git commit'inden üretmek için ebeveyn dizini var olan yeni bir hedef verin.
 
 ```bash
-python3 scripts/deployment/package_release.py /yol/SmartLibrary-v0.3.0.zip --ref HEAD
+python3 scripts/deployment/package_release.py /yol/SmartLibrary-v0.4.0.zip --ref HEAD
 ```
+
+## v0.4.0 sürüm adayı doğrulaması
+
+| Ortam ve paket | Sonuç |
+|---|---:|
+| Ubuntu WSL2 backend | 401 geçti |
+| Linux/Python 3.11 gate (Pi bağımlılıklarıyla) | 111 geçti |
+| Ayrı süreç entegrasyonu, dağıtım araçları ve Pi kurulumu | 14 geçti |
+| Chromium Playwright (HTTP ve HTTPS) | 18 geçti |
+| Yerel Windows Python 3.12, temiz `git archive` dışa aktarımı: backend ve PowerShell dağıtımı | 401 geçti, 1 POSIX testi atlandı |
+
+Yedek, doğrulama ve geri yükleme gerçek CLI ile denendi: şema sürümü 3 korundu, ödünç kaydı geri geldi, var olan hedefin üzerine yazma reddedildi. Fiziksel Pi, udev/ACL, GPIO ve RGM6001 kabulü beklemededir (`docs/hardware-acceptance.md`).

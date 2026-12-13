@@ -76,7 +76,7 @@ async def _configured_lifespan(app: FastAPI):
 def create_app(frontend_dir: Path | None = DEFAULT_FRONTEND_DIR, *, validate_settings: bool = False) -> FastAPI:
     app = FastAPI(
         title="Smart Library System API",
-        version="0.3.0",
+        version="0.4.0",
         description="Akıllı Kütüphane Sistemi merkezi sunucusu (FastAPI + SQLite).",
         max_body_size=256 * 1024,
         openapi_url=None,

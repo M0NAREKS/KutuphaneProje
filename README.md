@@ -7,7 +7,7 @@ RFID etiketli fiziksel kitap kopyalarını, üyeleri, ödünçleri ve kapı olay
 | Windows 11 görevli bilgisayarı | FastAPI, SQLite, aynı origin üzerinden sunulan HTML/CSS/JS paneli | [Windows kılavuzu](docs/install-windows.md) |
 | Raspberry Pi 4 | Bağımsız Python kapı denetleyicisi, simüle okuyucu ve GPIO, yerel SQLite olay kuyruğu | [Raspberry Pi kılavuzu](docs/install-raspberry-pi.md) |
 
-WSL2 geliştirme ve test ortamıdır. Windows bileşenleri PowerShell üzerinden yerel olarak, kapı denetleyicisi Raspberry Pi OS üzerinde kendi sanal ortamında çalışır. v0.3.0 için fiziksel RFID ve GPIO kabulü beklemededir. LAN kurulumunda HTTPS ve görevli hesabı kullanılır.
+WSL2 geliştirme ve test ortamıdır. Windows bileşenleri PowerShell üzerinden yerel olarak, kapı denetleyicisi Raspberry Pi OS üzerinde kendi sanal ortamında çalışır. v0.4.0 için fiziksel RFID ve GPIO kabulü beklemededir. LAN kurulumunda HTTPS ve görevli hesabı kullanılır.
 
 ```text
 KutuphaneProje/

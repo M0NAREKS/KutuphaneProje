@@ -89,7 +89,7 @@ def test_release_uses_committed_allowlist_and_never_overwrites(tmp_path):
         subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
 
     git("init")
-    included = {"VERSION": "0.3.0\n", "backend/app/main.py": "backend", "frontend/index.html": "staff",
+    included = {"VERSION": "0.4.0\n", "backend/app/main.py": "backend", "frontend/index.html": "staff",
                 "gate_controller/main.py": "gate", "scripts/windows/staff.ps1": "setup"}
     excluded = ("backend/.env", "backend/data/library.db", "gate_controller/tests/test_case.py",
                 "backend/app/secret.key", "frontend/node_modules/lib.js", "scripts/browser/playwright.config.js")
@@ -104,7 +104,7 @@ def test_release_uses_committed_allowlist_and_never_overwrites(tmp_path):
     create_package(repo, "HEAD", archive)
     with ZipFile(archive) as packaged:
         files = {Path(name).as_posix() for name in packaged.namelist() if not name.endswith("/")}
-        assert files == {f"SmartLibrary-v0.3.0/{name}" for name in included}
-        assert packaged.read("SmartLibrary-v0.3.0/frontend/index.html") == b"staff"
+        assert files == {f"SmartLibrary-v0.4.0/{name}" for name in included}
+        assert packaged.read("SmartLibrary-v0.4.0/frontend/index.html") == b"staff"
     with pytest.raises(FileExistsError):
         create_package(repo, "HEAD", archive)

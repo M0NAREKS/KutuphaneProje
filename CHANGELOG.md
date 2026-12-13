@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## v0.4.0 (donanımsız son sürüm adayı)
+
+- Yerel Windows (PowerShell dağıtımı dahil 401 geçti, 1 POSIX testi atlandı) ve Chromium (18 test) doğrulaması tamamlandı. Yedek doğrulama, yeni dosyaya geri yükleme ve üzerine yazmayı reddetme gerçek CLI ile denendi.
+- Kimlik doğrulama, TLS, SQL ve gizli bilgi kullanımı taranarak gözden geçirildi; kod düzeltmesi gerektiren bulgu çıkmadı.
+- Türkçe fiziksel donanım kabul kılavuzu eklendi (`docs/hardware-acceptance.md`). RGM6001 ve GPIO uyumluluğu fiziksel test olmadan doğrulanmış sayılmaz.
+
 ## v0.3.0 (sürüm adayı)
 
 - Windows ve Raspberry Pi için tekrar çalıştırılabilir kurulum ve yükseltme komutları eklendi.
