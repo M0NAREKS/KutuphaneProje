@@ -1,0 +1,48 @@
+[Unit]
+Description=Smart Library Gate Controller
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=smartlibrary-gate
+Group=smartlibrary-gate
+WorkingDirectory=/opt/smartlibrary-gate/current
+ExecStartPre=/opt/smartlibrary-gate/current/venv/bin/python -m gate_controller.preflight --service --env-file /etc/smartlibrary-gate/gate.env
+ExecStart=/opt/smartlibrary-gate/current/venv/bin/python -m gate_controller.main --service --env-file /etc/smartlibrary-gate/gate.env
+Environment=EVENT_QUEUE_PATH=/var/lib/smartlibrary-gate/events.db
+Environment=STATUS_PATH=/var/lib/smartlibrary-gate/status.json
+Environment=LOG_PATH=/var/log/smartlibrary-gate/gate.log
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5s
+RestartPreventExitStatus=2
+TimeoutStopSec=20s
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+UMask=0077
+StateDirectory=smartlibrary-gate
+StateDirectoryMode=0750
+LogsDirectory=smartlibrary-gate
+LogsDirectoryMode=0750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

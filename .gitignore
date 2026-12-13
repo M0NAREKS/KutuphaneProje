@@ -8,12 +8,18 @@ htmlcov/
 
 # Sanal ortam
 .venv/
+.venv-*/
 venv/
 
 # Ortam değişkenleri ve gizli anahtarlar
 .env
 *.env
 !.env.example
+*.key
+*.p12
+*.pfx
+backend/windows-listener.json
+backend/.staff-runtime/
 
 # SQLite veritabanları
 *.db
@@ -22,10 +28,22 @@ venv/
 *.db-journal
 *.db-wal
 *.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
 
 # Loglar
 *.log
 logs/
+/gate_controller/storage/status.json
+
+# Playwright
+node_modules/
+playwright-report/
+test-results/
 
 # Editör / işletim sistemi
 .vscode/

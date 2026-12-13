@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Kitap Yönetimi - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html" class="active" aria-current="page">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <!-- Ana içerik -->
+        <main id="main-content" class="main-content" tabindex="-1">
+
+            <header class="topbar">
+                <h1>Kitap Yönetimi</h1>
+                <p>Kütüphanedeki kitapları görüntüle ve yönet.</p>
+                <p id="page-status" role="status">
+                    Kitaplar yükleniyor...
+                </p>
+            </header>
+
+<!-- Kitap ekleme ve düzenleme formları -->
+
+<div class="form-grid">
+
+    <section class="content-card">
+
+        <h2 id="book-form-title">Yeni Kitap Ekle</h2>
+
+        <form id="book-form">
+
+            <label for="book-title">Kitap Adı</label>
+            <input type="text" id="book-title"
+                   placeholder="Kitap adını giriniz" required>
+
+            <label for="book-author">Yazar</label>
+            <input type="text" id="book-author"
+                   placeholder="Yazar adını giriniz" required>
+
+            <label for="book-isbn">ISBN (İsteğe bağlı)</label>
+            <input type="text" id="book-isbn"
+                   placeholder="ISBN numarası">
+
+            <button type="submit" id="save-book"
+                    class="btn-primary">
+                Kitap Ekle
+            </button>
+
+            <button type="button" id="cancel-edit"
+                    class="btn-secondary" hidden>
+                Düzenlemeyi İptal Et
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- Fiziksel kopya ekleme -->
+
+    <section class="content-card">
+
+        <h2>Fiziksel Kopya Ekle</h2>
+
+        <form id="copy-form">
+
+            <label for="book-select">Kitap Seç</label>
+
+            <select id="book-select" required>
+                <option value="">Kitap seçiniz</option>
+            </select>
+
+            <label for="copy-barcode">Barkod</label>
+            <input type="text" id="copy-barcode"
+                   placeholder="Örn. BK0005" required>
+
+            <button type="submit" id="save-copy"
+                    class="btn-primary">
+                Kopya Ekle
+            </button>
+
+            <button type="button" id="edit-book"
+                    class="btn-secondary">
+                Seçili Kitabı Düzenle
+            </button>
+
+        </form>
+
+    </section>
+
+</div>
+
+<p id="form-message" role="status"></p>
+
+
+            <section class="content-card">
+
+                <h2>Kitap Listesi</h2>
+
+                <!-- Arama alanı -->
+                <div class="search-area">
+
+                    <label for="book-search">
+                        Kitap Ara
+                    </label>
+
+                    <input
+                        type="search"
+                        id="book-search"
+                        placeholder="Kitap adı veya barkod giriniz..."
+                    >
+
+                </div>
+
+                <p id="book-count" class="result-count" aria-live="polite"></p>
+
+                <!-- Kitap tablosu -->
+                <div class="table-container" tabindex="0" role="region" aria-label="Fiziksel kopya tablosu">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Kopya ID</th>
+                                <th>Kitap Adı</th>
+                                <th>Yazar</th>
+                                <th>ISBN</th>
+                                <th>Barkod</th>
+                                <th>RFID EPC</th>
+                                <th>Durum</th>
+                                <th>İşlemler</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="book-list">
+    <tr>
+        <td colspan="8">
+            Kitaplar yükleniyor...
+        </td>
+    </tr>
+</tbody>
+                       
+
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/staff-session.js"></script>
+    <script type="module" src="js/books.js"></script>
+
+</body>
+</html>

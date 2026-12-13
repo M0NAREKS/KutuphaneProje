@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Ödünç Alma - SmartLibrary</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
+
+    <div class="layout">
+
+        <!-- Sol menü -->
+
+        <aside class="sidebar">
+
+            <div class="logo">
+                <h2>SmartLibrary</h2>
+                <p>Akıllı Kütüphane Sistemi</p>
+            </div>
+
+            <nav aria-label="Ana menü">
+                <a href="index.html">Ana Panel</a>
+                <a href="books.html">Kitaplar</a>
+                <a href="members.html">Üyeler</a>
+                <a href="loans.html" class="active"
+                   aria-current="page">Ödünç Al</a>
+                <a href="returns.html">İade</a>
+                <a href="rfid.html">RFID Eşleştirme</a>
+                <a href="devices.html">Cihazlar</a>
+                <a href="events.html">Geçiş Geçmişi</a>
+            </nav>
+
+        </aside>
+
+        <main id="main-content" class="main-content" tabindex="-1">
+
+            <header class="topbar">
+
+                <h1>Kitap Ödünç Alma</h1>
+
+                <p>Üye ve kitap bilgilerini sorgulayarak ödünç işlemi yapınız.</p>
+
+                <p id="page-status" role="status"></p>
+
+            </header>
+
+            <div class="form-grid">
+
+                <!-- Üye sorgulama -->
+
+                <section class="content-card">
+
+                    <h2>1. Üye Bilgileri</h2>
+
+                    <form id="member-lookup-form">
+
+                        <label for="member-card">
+                            Üye Kart Kodu
+                        </label>
+
+                        <input type="text"
+                               id="member-card"
+                               placeholder="Örn. MEM0001"
+                               required>
+
+                        <button type="submit"
+                                class="btn-primary">
+                            Üyeyi Sorgula
+                        </button>
+
+                    </form>
+
+                    <div id="member-result"
+                         class="lookup-result"
+                         aria-live="polite">
+
+                        Henüz üye seçilmedi.
+
+                    </div>
+
+                </section>
+
+                <!-- Kitap sorgulama -->
+
+                <section class="content-card">
+
+                    <h2>2. Kitap Bilgileri</h2>
+
+                    <form id="copy-lookup-form">
+
+                        <label for="book-barcode">
+                            Kitap Barkodu
+                        </label>
+
+                        <input type="text"
+                               id="book-barcode"
+                               placeholder="Örn. BK0002"
+                               required>
+
+                        <button type="submit"
+                                class="btn-primary">
+                            Kitabı Sorgula
+                        </button>
+
+                    </form>
+
+                    <div id="copy-result"
+                         class="lookup-result"
+                         aria-live="polite">
+
+                        Henüz kitap seçilmedi.
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- Ödünç işlemi onayı -->
+
+            <section class="content-card">
+
+                <h2>3. Ödünç İşlemi Onayı</h2>
+
+                <div class="loan-summary">
+
+                    <p>Varsayılan ödünç süresi: 14 gün</p>
+
+                    <p id="borrow-summary">
+                        Önce üye ve kitap bilgilerini sorgulayınız.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="borrow-button"
+                        class="btn-primary"
+                        disabled>
+
+                    Ödünç Ver
+
+                </button>
+
+                <button type="button"
+                        id="clear-button"
+                        class="btn-secondary">
+
+                    İşlemi Temizle
+
+                </button>
+
+                <div id="borrow-result"
+                     class="lookup-result"
+                     role="status"></div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script type="module" src="js/staff-session.js"></script>
+    <script type="module" src="js/loans.js"></script>
+
+</body>
+</html>
