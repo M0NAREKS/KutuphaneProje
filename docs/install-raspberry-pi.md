@@ -1,5 +1,7 @@
 # Raspberry Pi 4 kapı denetleyicisi kurulumu
 
+Bu belge ayrıntı kılavuzudur. Hizmet kurulumu için önce [trixie kılavuzuna](install-raspberry-pi-trixie.md) bakın. Aşağıdaki ilk bölüm yalnız geliştirme amaçlı elle çalıştırmadır.
+
 Raspberry Pi OS 13.8 (trixie) için kısa kılavuz: [install-raspberry-pi-trixie.md](install-raspberry-pi-trixie.md). Raspberry Pi OS üzerinde Python 3.11, 3.12 veya 3.13 ve `venv` modülü gerekir. Gerekirse sistem paket yöneticisinden `python3-venv` kurun. `gate_controller/` klasörünü bir üst dizine kopyalayın ve komutları o dizinden çalıştırın.
 
 ```bash
@@ -34,7 +36,7 @@ Bağlantı kesildiğinde yeni taramalar ERROR üretir. Sıradaki olaylar süreç
 
 USB arayüzünü belirlemek ve deneme etiketlerinin ham çıktısını toplamak için [RGM6001 teşhis kılavuzunu](rgm6001-diagnostics.md) kullanın.
 
-## v0.2.0 donanım seçenekleri
+## Donanım seçenekleri (GPIO ve RFID)
 
 Varsayılanlar `READER_MODE=MOCK` ve `OUTPUT_MODE=MOCK`. Okuyucu ve çıkış ayrı seçilebilir. Bu nedenle ilk elektrik testi, gerçek RFID devreye alınmadan mock okuyucu ve GPIO çıkışıyla yapılabilir.
 
@@ -80,7 +82,7 @@ Bu iki genel biçim RGM6001'e özgü değildir. Ham kayıt bunlardan birine uyuy
 
 Okuyucu kopunca bekleyen eksik tarama ve ayrıştırıcı tamponu temizlenir. Yazılım yaklaşık iki saniyede bir yalnız yapılandırılmış USB konumu, VID:PID ve arayüzü yeniden açmayı dener. Okuyucu ve GPIO durumları `hardware=rfid` ve `hardware=gpio` alanlarıyla kayda geçer. [Fiziksel kabul listesi](rfid-gpio-acceptance.md)
 
-## v0.3.0 hizmet kurulumu
+## systemd hizmet kurulumu
 
 Depo veya Raspberry Pi dağıtım paketinin kökünde çalışın. Raspberry Pi OS üzerinde Python 3.11 veya üzeri, `python3-venv` ve systemd gerekir. Kurulum sanal ortama Python paketlerini yükler. Yeni ayar dosyası yalnız ilk kurulumda oluşturulur. Sonraki kurulumlar mevcut ayarları, kuyruk veritabanını, günlükleri ve sağlık durumunu korur.
 
@@ -94,7 +96,7 @@ sudo bash scripts/pi/install.sh --activate
 
 Hizmet uygulama sürümlerini `/opt/smartlibrary-gate/releases/` altında tutar. `current` bağlantısı tamamlanmış sürüme atomik olarak geçirilir. Olay kuyruğu `/var/lib/smartlibrary-gate/events.db`, sağlık özeti `/var/lib/smartlibrary-gate/status.json` ve günlükler `/var/log/smartlibrary-gate/` altındadır. Bu yollar systemd tarafından ayarlanır.
 
-### Manuel v0.2.0 kurulumundan geçiş
+### Eski manuel kurulumdan geçiş
 
 Eski kapı sürecini normal şekilde durdurun. Yeni kurulumu `--activate` kullanmadan, ilk seferinde `--config /güvenli/yol/gate.env` ile hazırlayın. Eski yapılandırmadaki `EVENT_QUEUE_PATH` dosyasını belirleyin. Aşağıdaki kopya yalnız hedef hiç oluşturulmadıysa yerleşir. Hedefte önceden bir kuyruk varsa iki dosyayı da koruyun ve ayrı ayrı değerlendirin.
 
