@@ -76,3 +76,17 @@ python3 scripts/deployment/package_release.py /yol/SmartLibrary-v0.4.0.zip --ref
 | Yerel Windows Python 3.12, temiz `git archive` dışa aktarımı: backend ve PowerShell dağıtımı | 401 geçti, 1 POSIX testi atlandı |
 
 Yedek, doğrulama ve geri yükleme gerçek CLI ile denendi: şema sürümü 3 korundu, ödünç kaydı geri geldi, var olan hedefin üzerine yazma reddedildi. Fiziksel Pi, udev/ACL, GPIO ve RGM6001 kabulü beklemededir (`docs/hardware-acceptance.md`).
+
+## v0.4.1 dağıtım doğrulaması
+
+| Ortam ve paket | Sonuç |
+|---|---:|
+| Ubuntu WSL2 Python 3.14 backend | 401 geçti |
+| Linux x86_64 Python 3.13 (uv): backend, gate ve Pi kurucusu | 518 geçti (öncesi: kurucu 6 test) |
+| Gate (Python 3.12, Pi bağımlılıklarıyla) | 111 geçti |
+| Ayrı süreç entegrasyonu, dağıtım araçları ve Pi kurucusu (10 test) | 19 geçti |
+| Chromium Playwright | 18 geçti |
+
+Yeni testler: platform ve mimari raporu, eksik apt paketleri, eski Python reddi, `--break-system-packages` yokluğu, apt/pip manifest seçimi, Pi ve Windows paketlerinin ayrılması. Windows yerel testleri bu sürümde yeniden çalıştırılmadı (Windows kodu değişmedi; v0.4.0'da 401 geçti). Python 3.13 CI matrisi GitHub Actions'ta henüz çalıştırılmadı.
+
+Sınırlar: Gerçek Debian trixie, Raspberry Pi OS 13.8 ve ARM üzerinde kurulum bu ortamda denenmedi (Docker bu WSL'de yok). `--check` ve kurulum yalnız Ubuntu x86_64 üzerinde ve `--stage` ile simüle edildi; apt paket adlarının (`python3-gpiozero`, `python3-lgpio`, `acl`, `python3-venv`) trixie'deki varlığı sistemde doğrulanmadı. RGM6001 ve GPIO uyumluluğu için fiziksel kanıt yoktur.

@@ -88,6 +88,7 @@ Ayrıntılar: `docs/api-contract.md` (sözleşme), `docs/architecture.md` (mimar
 | 7 | v0.1.1 görevli güvenliği, LAN TLS, SQLite işlemleri ve tarayıcı kalitesi | `development/v0.1.1`, doğrulama `docs/testing.md` |
 | 8 | v0.3.0 Windows/Pi kurulumu, cihaz sağlığı, site TLS, yedek/geri yükleme, sürüm paketi, CI | `development/v0.3.0` — backend 401, gate 111, entegrasyon+Pi 14 test geçti; fiziksel Pi/RGM6001 beklemede |
 | 9 | v0.4.0 donanımsız son sürüm adayı: Windows/Chromium doğrulaması, güvenlik taraması, donanım kabul kılavuzu (`docs/hardware-acceptance.md`) | `development/v0.4.0` — sonuçlar `docs/testing.md`; fiziksel Pi/RGM6001/GPIO beklemede |
+| 10 | v0.4.1: Trixie uyumlu Pi kurucusu (`--check`, apt, `install.sh`), ayrı Pi/Windows paketleri, Python 3.13 CI, Türkçe trixie kılavuzu | `development/v0.4.1` — origin'e itildi; gerçek trixie/ARM/RGM6001 doğrulaması beklemede |
 
 Gerçek LAN testi (`--host 0.0.0.0`) yalnız Pi ile ortak testte, kullanıcıyla birlikte yapılır; sunucu kendiliğinden
 0.0.0.0'da açılmaz ve güvenlik duvarı ayarlarına dokunulmaz. Adımlar: `backend/README.md` → "Ortak LAN testi".
